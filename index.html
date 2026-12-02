@@ -258,7 +258,8 @@
         // گرفتن اطلاعات از فایل داده‌ای
         let db = { students: [], homeworks: [], attendance: [], quizzes: [], discipline: [], rewards: [] };
         
-        fetch('data.json')
+        // 👇 اینجا تکنیک Cache Buster اعمال شده 👇
+        fetch('data.json?v=' + Date.now())
             .then(response => {
                 if (!response.ok) throw new Error('فایل data.json یافت نشد');
                 return response.json();
