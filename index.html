@@ -119,7 +119,6 @@
         <div id="page-menu" class="page active">
             <div class="main-menu-header">
                 <h1><i class="fa-solid fa-eye"></i> مشاهده وضعیت کلاس</h1>
-                <!-- خط زیر حذف شد -->
             </div>
 
             <div class="menu-grid">
@@ -157,7 +156,7 @@
                 <button class="btn-back" onclick="goToPage('menu')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
             </div>
             <div class="table-container">
-                <table><thead><tr><th>نام</th><th>نام خانوادگی</th><th>شماره</th><th>عملیات</th></tr></thead><tbody id="table-students"></tbody></table>
+                <table><thead><tr><th>نام</th><th>نام خانوادگی</th><th>عملیات</th></tr></thead><tbody id="table-students"></tbody></table>
             </div>
         </div>
 
@@ -256,10 +255,9 @@
     </div>
 
     <script>
-        // گرفتن اطلاعات از فایل داده‌ای (اگر داده‌ای نبود، برنامه خالی می‌مونه)
+        // گرفتن اطلاعات از فایل داده‌ای
         let db = { students: [], homeworks: [], attendance: [], quizzes: [], discipline: [], rewards: [] };
         
-        // تلاش برای لود کردن اطلاعات از فایل data.json
         fetch('data.json')
             .then(response => {
                 if (!response.ok) throw new Error('فایل data.json یافت نشد');
@@ -282,41 +280,41 @@
             window.scrollTo(0, 0);
         }
 
-        // 1. دانش‌آموزان (بدون دکمه حذف، فقط مشاهده)
+        // 1. دانش‌آموزان (مرتب‌سازی بر اساس نام خانوادگی)
         function renderStudents() {
             const tbody = document.getElementById('table-students'); tbody.innerHTML = '';
-            if (db.students.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="empty-state">خالی</td></tr>'; return; }
+            if (db.students.length === 0) { tbody.innerHTML = '<tr><td colspan="3" class="empty-state">خالی</td></tr>'; return; }
             const sorted = [...db.students].sort((a,b) => (a.family || '').localeCompare(b.family || '', 'fa'));
             sorted.forEach(s => {
+                const fullName = `${s.name} ${s.family}`;
                 tbody.innerHTML += `<tr>
                     <td>${s.name}</td>
                     <td>${s.family}</td>
-                    <td>${s.id}</td>
-                    <td><button class="btn-action" onclick="showStudentInfo('${s.id}')">مشاهده اطلاعات</button></td>
+                    <td><button class="btn-action" onclick="showStudentInfo('${fullName}')">مشاهده اطلاعات</button></td>
                 </tr>`;
             });
         }
 
-        // مشاهده اطلاعات کامل (فقط خواندنی)
-        function showStudentInfo(studentId) {
-            const student = db.students.find(s => s.id === studentId);
+        // مشاهده اطلاعات کامل
+        function showStudentInfo(fullName) {
+            const student = db.students.find(s => `${s.name} ${s.family}` === fullName);
             if (!student) return;
 
             const homeworks = [];
             db.homeworks.forEach(hw => {
-                const rec = hw.records.find(r => r.studentId === studentId);
+                const rec = hw.records.find(r => r.studentId === fullName);
                 if (rec) homeworks.push({ title: hw.title, date: hw.date, status: rec.status });
             });
 
             const attendances = [];
             db.attendance.forEach(att => {
-                const rec = att.records.find(r => r.studentId === studentId);
+                const rec = att.records.find(r => r.studentId === fullName);
                 if (rec && rec.status === 'غایب') attendances.push({ date: att.date });
             });
 
             const quizzes = [];
             db.quizzes.forEach(q => {
-                const rec = q.records.find(r => r.studentId === studentId);
+                const rec = q.records.find(r => r.studentId === fullName);
                 if (rec) {
                     quizzes.push({ title: q.title, date: q.date, status: rec.status, score: rec.status === 'غایب' ? '-' : `${rec.score} / ${q.maxScore}` });
                 }
@@ -324,15 +322,15 @@
 
             const disciplines = [];
             db.discipline.forEach(d => {
-                if (d.studentId === studentId) disciplines.push({ date: d.date, status: d.status });
+                if (d.studentId === fullName) disciplines.push({ date: d.date, status: d.status });
             });
 
             const rewards = [];
             db.rewards.forEach(r => {
-                if (r.studentId === studentId) rewards.push({ date: r.date, score: r.score, status: r.status });
+                if (r.studentId === fullName) rewards.push({ date: r.date, score: r.score, status: r.status });
             });
 
-            let html = `<div class="student-profile"><h2>${student.name} ${student.family}</h2><p>شماره دانش‌آموزی: ${student.id}</p></div>`;
+            let html = `<div class="student-profile"><h2>${fullName}</h2></div>`;
 
             html += `<div class="profile-section"><h3><i class="fa-solid fa-book"></i> تکالیف</h3>`;
             if (homeworks.length === 0) html += `<p style="color: var(--text-muted); font-size: 13px;">هیچ تکلیفی ثبت نشده.</p>`;
@@ -361,7 +359,7 @@
             }
             html += `</div>`;
 
-            html += `<div class="profile-section"><h3><i class="fa-solid fa-triangle-exclamation"></i> مسائل انضباطی (کوییز صفر)</h3>`;
+            html += `<div class="profile-section"><h3><i class="fa-solid fa-triangle-exclamation"></i> مسائل انضباطی</h3>`;
             if (disciplines.length === 0) html += `<p style="color: var(--text-muted); font-size: 13px;">هیچ موردی ثبت نشده.</p>`;
             else {
                 html += `<div class="table-container"><table><thead><tr><th>تاریخ</th><th>وضعیت</th></tr></thead><tbody>`;
@@ -383,7 +381,7 @@
             goToPage('student-info');
         }
 
-        // 2. تکالیف (نمایش لیست)
+        // 2. تکالیف (مرتب‌سازی بر اساس نام خانوادگی)
         function renderHomeworks() {
             const container = document.getElementById('homework-list-container'); container.innerHTML = '';
             if (db.homeworks.length === 0) { container.innerHTML = '<div class="empty-state">خالی</div>'; return; }
@@ -395,15 +393,14 @@
             const hw = db.homeworks.find(h => h.id === hwId); if(!hw) return;
             document.getElementById('hd-title').innerText = hw.title;
             let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th></tr></thead><tbody>`;
-            [...hw.records].sort((a,b) => { const sA = db.students.find(st => st.id === a.studentId) || {family:''}; const sB = db.students.find(st => st.id === b.studentId) || {family:''}; return sA.family.localeCompare(sB.family, 'fa'); }).forEach(rec => {
-                const s = db.students.find(st => st.id === rec.studentId) || {name:''};
-                html += `<tr><td>${s.name} ${s.family}</td><td>${rec.status}</td></tr>`;
+            [...hw.records].sort((a,b) => a.studentId.localeCompare(b.studentId, 'fa')).forEach(rec => {
+                html += `<tr><td>${rec.studentId}</td><td>${rec.status}</td></tr>`;
             });
             html += `</tbody></table></div>`;
             document.getElementById('hd-details-content').innerHTML = html; goToPage('homework-details');
         }
 
-        // 3. حضور و غیاب (نمایش لیست)
+        // 3. حضور و غیاب
         function renderAttendances() {
             const container = document.getElementById('attendance-list-container'); container.innerHTML = '';
             if (db.attendance.length === 0) { container.innerHTML = '<div class="empty-state">خالی</div>'; return; }
@@ -415,15 +412,14 @@
             const att = db.attendance.find(a => a.id === attId); if(!att) return;
             document.getElementById('ad-title').innerText = 'جزئیات حضور و غیاب';
             let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th></tr></thead><tbody>`;
-            [...att.records].sort((a,b) => { const sA = db.students.find(st => st.id === a.studentId) || {family:''}; const sB = db.students.find(st => st.id === b.studentId) || {family:''}; return sA.family.localeCompare(sB.family, 'fa'); }).forEach(rec => {
-                const s = db.students.find(st => st.id === rec.studentId) || {name:''};
-                html += `<tr><td>${s.name} ${s.family}</td><td>${rec.status}</td></tr>`;
+            [...att.records].sort((a,b) => a.studentId.localeCompare(b.studentId, 'fa')).forEach(rec => {
+                html += `<tr><td>${rec.studentId}</td><td>${rec.status}</td></tr>`;
             });
             html += `</tbody></table></div>`;
             document.getElementById('ad-details-content').innerHTML = html; goToPage('attendance-details');
         }
 
-        // 4. کوییزها (نمایش لیست)
+        // 4. کوییزها
         function renderQuizzes() {
             const container = document.getElementById('quiz-list-container'); container.innerHTML = '';
             if (db.quizzes.length === 0) { container.innerHTML = '<div class="empty-state">خالی</div>'; return; }
@@ -435,35 +431,32 @@
             const quiz = db.quizzes.find(q => q.id === quizId); if(!quiz) return;
             document.getElementById('qd-title').innerText = `${quiz.title} (از ${quiz.maxScore})`;
             let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th><th>نمره</th></tr></thead><tbody>`;
-            [...quiz.records].sort((a,b) => { const sA = db.students.find(st => st.id === a.studentId) || {family:''}; const sB = db.students.find(st => st.id === b.studentId) || {family:''}; return sA.family.localeCompare(sB.family, 'fa'); }).forEach(rec => {
-                const s = db.students.find(st => st.id === rec.studentId) || {name:''};
-                html += `<tr><td>${s.name} ${s.family}</td><td>${rec.status}</td><td>${rec.status === 'غایب' ? '-' : rec.score + ' / ' + quiz.maxScore}</td></tr>`;
+            [...quiz.records].sort((a,b) => a.studentId.localeCompare(b.studentId, 'fa')).forEach(rec => {
+                html += `<tr><td>${rec.studentId}</td><td>${rec.status}</td><td>${rec.status === 'غایب' ? '-' : rec.score + ' / ' + quiz.maxScore}</td></tr>`;
             });
             html += `</tbody></table></div>`;
             document.getElementById('qd-details-content').innerHTML = html; goToPage('quiz-details');
         }
 
-        // 5. انضباطی (نمایش لیست)
+        // 5. انضباطی
         function renderDiscipline() {
             const tbody = document.getElementById('table-discipline'); tbody.innerHTML = '';
             if (db.discipline.length === 0) { tbody.innerHTML = '<tr><td colspan="3" class="empty-state">خالی</td></tr>'; return; }
             db.discipline.slice().reverse().forEach(d => {
-                const s = db.students.find(st => st.id === d.studentId) || { name: 'نامشخص', family: '' };
                 const isDeleted = d.status === 'پاک شده (با اثر)';
                 let statusHtml = isDeleted ? '<span style="color: var(--text-muted);">پاک شده</span>' : '<span style="color: var(--danger); font-weight: bold;">کوییز صفر</span>';
-                tbody.innerHTML += `<tr><td>${s.name} ${s.family}</td><td>${d.date}</td><td>${statusHtml}</td></tr>`;
+                tbody.innerHTML += `<tr><td>${d.studentId}</td><td>${d.date}</td><td>${statusHtml}</td></tr>`;
             });
         }
 
-        // 6. تشویقی (نمایش لیست)
+        // 6. تشویقی
         function renderRewards() {
             const tbody = document.getElementById('table-rewards'); tbody.innerHTML = '';
             if (db.rewards.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="empty-state">خالی</td></tr>'; return; }
             db.rewards.slice().reverse().forEach(r => {
-                const s = db.students.find(st => st.id === r.studentId) || { name: 'نامشخص', family: '' };
                 const isDeleted = r.status === 'پاک شده (با اثر)';
                 let scoreHtml = isDeleted ? `<span style="color: var(--text-muted); text-decoration: line-through;">${r.score}+</span>` : `<span style="color: var(--success); font-weight: bold;">${r.score}+</span>`;
-                tbody.innerHTML += `<tr><td>${s.name} ${s.family}</td><td>${scoreHtml}</td><td>${r.date}</td><td>${r.status}</td></tr>`;
+                tbody.innerHTML += `<tr><td>${r.studentId}</td><td>${scoreHtml}</td><td>${r.date}</td><td>${r.status}</td></tr>`;
             });
         }
 
@@ -471,9 +464,6 @@
             renderStudents(); renderHomeworks(); renderAttendances(); renderQuizzes();
             renderDiscipline(); renderRewards();
         }
-
-        // اجرای اولیه
-        renderAll();
     </script>
 </body>
 </html>
