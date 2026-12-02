@@ -1878,7 +1878,870 @@
       ]
     }
   ],
-  "quizzes": [],
+  "quizzes": [
+    {
+      "id": 1796242787978,
+      "title": "کوییز اول",
+      "maxScore": 5,
+      "date": "۱۴۰۵/‌/‌",
+      "records": [
+        {
+          "studentId": "محمدطاها قربانی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "ابوالفضل معینی وفا",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "امیرحسین چوپانی",
+          "status": "موجود",
+          "score": 4.75
+        },
+        {
+          "studentId": "محمدحسین عباسی زو",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "امیرحسین پاکزاد",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "ایمان یزدان شناس",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "مهدی گل محمد فرخانی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "محمدعلی اکبری",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "امیرمحمد رمضانیان",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "محمد اسفندیاری",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "علی انارکی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "محمدمتین روحانی",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "محمدحسین مولادوست",
+          "status": "موجود",
+          "score": 4.25
+        },
+        {
+          "studentId": "حسن رضاپور",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "امیرارسلان شاد",
+          "status": "موجود",
+          "score": 3
+        },
+        {
+          "studentId": "امیرحسین جمالی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "ابوالفضل حجاز",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "محمدرضا نجاتی",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "سجاد تاتار",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "محمدمهدی آدینه",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "بهنام حیدرپور",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "رضا ارجمندنیا",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "کیان محسنی",
+          "status": "موجود",
+          "score": 3
+        },
+        {
+          "studentId": "مهدی احمدی",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "ابوالفضل رضوانی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "امیرحسام عباسی زرقری",
+          "status": "موجود",
+          "score": 3.75
+        },
+        {
+          "studentId": "علی شاکری",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "امیررضا پیری",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "محمد قنبری",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "یاسین یزدان شناس",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "پارسا طالبی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "امیرعلی بوژمهرانی",
+          "status": "موجود",
+          "score": 5
+        }
+      ]
+    },
+    {
+      "id": 1796243226978,
+      "title": "کوییز دوم و سوم",
+      "maxScore": 10,
+      "date": "۱۴۰۵/‌/‌",
+      "records": [
+        {
+          "studentId": "محمدطاها قربانی",
+          "status": "موجود",
+          "score": 10
+        },
+        {
+          "studentId": "ابوالفضل معینی وفا",
+          "status": "موجود",
+          "score": 10
+        },
+        {
+          "studentId": "امیرحسین چوپانی",
+          "status": "موجود",
+          "score": 10
+        },
+        {
+          "studentId": "محمدحسین عباسی زو",
+          "status": "موجود",
+          "score": 10
+        },
+        {
+          "studentId": "امیرحسین پاکزاد",
+          "status": "موجود",
+          "score": 10
+        },
+        {
+          "studentId": "ایمان یزدان شناس",
+          "status": "موجود",
+          "score": 10
+        },
+        {
+          "studentId": "مهدی گل محمد فرخانی",
+          "status": "موجود",
+          "score": 10
+        },
+        {
+          "studentId": "محمدعلی اکبری",
+          "status": "موجود",
+          "score": 10
+        },
+        {
+          "studentId": "امیرمحمد رمضانیان",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "محمد اسفندیاری",
+          "status": "موجود",
+          "score": 9
+        },
+        {
+          "studentId": "علی انارکی",
+          "status": "موجود",
+          "score": 10
+        },
+        {
+          "studentId": "محمدمتین روحانی",
+          "status": "موجود",
+          "score": 8.5
+        },
+        {
+          "studentId": "محمدحسین مولادوست",
+          "status": "موجود",
+          "score": 10
+        },
+        {
+          "studentId": "حسن رضاپور",
+          "status": "موجود",
+          "score": 8
+        },
+        {
+          "studentId": "امیرارسلان شاد",
+          "status": "موجود",
+          "score": 10
+        },
+        {
+          "studentId": "امیرحسین جمالی",
+          "status": "موجود",
+          "score": 7.75
+        },
+        {
+          "studentId": "ابوالفضل حجاز",
+          "status": "موجود",
+          "score": 8.75
+        },
+        {
+          "studentId": "محمدرضا نجاتی",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "سجاد تاتار",
+          "status": "موجود",
+          "score": 8
+        },
+        {
+          "studentId": "محمدمهدی آدینه",
+          "status": "موجود",
+          "score": 6.5
+        },
+        {
+          "studentId": "بهنام حیدرپور",
+          "status": "موجود",
+          "score": 9
+        },
+        {
+          "studentId": "رضا ارجمندنیا",
+          "status": "موجود",
+          "score": 8.5
+        },
+        {
+          "studentId": "کیان محسنی",
+          "status": "موجود",
+          "score": 6
+        },
+        {
+          "studentId": "مهدی احمدی",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "ابوالفضل رضوانی",
+          "status": "موجود",
+          "score": 6.75
+        },
+        {
+          "studentId": "امیرحسام عباسی زرقری",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "علی شاکری",
+          "status": "موجود",
+          "score": 6.5
+        },
+        {
+          "studentId": "امیررضا پیری",
+          "status": "موجود",
+          "score": 7
+        },
+        {
+          "studentId": "محمد قنبری",
+          "status": "موجود",
+          "score": 6.5
+        },
+        {
+          "studentId": "یاسین یزدان شناس",
+          "status": "موجود",
+          "score": 10
+        },
+        {
+          "studentId": "پارسا طالبی",
+          "status": "موجود",
+          "score": 9.5
+        },
+        {
+          "studentId": "امیرعلی بوژمهرانی",
+          "status": "موجود",
+          "score": 7.5
+        }
+      ]
+    },
+    {
+      "id": 1796245292824,
+      "title": "کوییز چهارم",
+      "maxScore": 5,
+      "date": "۱۴۰۵/‌/‌",
+      "records": [
+        {
+          "studentId": "محمدطاها قربانی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "ابوالفضل معینی وفا",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "امیرحسین چوپانی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "محمدحسین عباسی زو",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "امیرحسین پاکزاد",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "ایمان یزدان شناس",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "مهدی گل محمد فرخانی",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "محمدعلی اکبری",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "امیرمحمد رمضانیان",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "محمد اسفندیاری",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "علی انارکی",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "محمدمتین روحانی",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "محمدحسین مولادوست",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "حسن رضاپور",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "امیرارسلان شاد",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "امیرحسین جمالی",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "ابوالفضل حجاز",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "محمدرضا نجاتی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "سجاد تاتار",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "محمدمهدی آدینه",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "بهنام حیدرپور",
+          "status": "موجود",
+          "score": 3
+        },
+        {
+          "studentId": "رضا ارجمندنیا",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "کیان محسنی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "مهدی احمدی",
+          "status": "موجود",
+          "score": 3
+        },
+        {
+          "studentId": "ابوالفضل رضوانی",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "امیرحسام عباسی زرقری",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "علی شاکری",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "امیررضا پیری",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "محمد قنبری",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "یاسین یزدان شناس",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "پارسا طالبی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "امیرعلی بوژمهرانی",
+          "status": "موجود",
+          "score": 5
+        }
+      ]
+    },
+    {
+      "id": 1796245465049,
+      "title": "کوییز پنجم",
+      "maxScore": 5,
+      "date": "۱۴۰۵/‌/‌",
+      "records": [
+        {
+          "studentId": "محمدطاها قربانی",
+          "status": "موجود",
+          "score": 6
+        },
+        {
+          "studentId": "ابوالفضل معینی وفا",
+          "status": "موجود",
+          "score": 6
+        },
+        {
+          "studentId": "امیرحسین چوپانی",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "محمدحسین عباسی زو",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "امیرحسین پاکزاد",
+          "status": "موجود",
+          "score": 6
+        },
+        {
+          "studentId": "ایمان یزدان شناس",
+          "status": "موجود",
+          "score": 6
+        },
+        {
+          "studentId": "مهدی گل محمد فرخانی",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "محمدعلی اکبری",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "امیرمحمد رمضانیان",
+          "status": "موجود",
+          "score": 6
+        },
+        {
+          "studentId": "محمد اسفندیاری",
+          "status": "موجود",
+          "score": 6
+        },
+        {
+          "studentId": "علی انارکی",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "محمدمتین روحانی",
+          "status": "موجود",
+          "score": 6
+        },
+        {
+          "studentId": "محمدحسین مولادوست",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "حسن رضاپور",
+          "status": "موجود",
+          "score": 6
+        },
+        {
+          "studentId": "امیرارسلان شاد",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "امیرحسین جمالی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "ابوالفضل حجاز",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "محمدرضا نجاتی",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "سجاد تاتار",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "محمدمهدی آدینه",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "بهنام حیدرپور",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "رضا ارجمندنیا",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "کیان محسنی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "مهدی احمدی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "ابوالفضل رضوانی",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "امیرحسام عباسی زرقری",
+          "status": "موجود",
+          "score": 6
+        },
+        {
+          "studentId": "علی شاکری",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "امیررضا پیری",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "محمد قنبری",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "یاسین یزدان شناس",
+          "status": "موجود",
+          "score": 6
+        },
+        {
+          "studentId": "پارسا طالبی",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "امیرعلی بوژمهرانی",
+          "status": "موجود",
+          "score": 6
+        }
+      ]
+    },
+    {
+      "id": 1796245621899,
+      "title": "کوییز ششم",
+      "maxScore": 5,
+      "date": "۱۴۰۵/‌/‌",
+      "records": [
+        {
+          "studentId": "محمدطاها قربانی",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "ابوالفضل معینی وفا",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "امیرحسین چوپانی",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "محمدحسین عباسی زو",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "امیرحسین پاکزاد",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "ایمان یزدان شناس",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "مهدی گل محمد فرخانی",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "محمدعلی اکبری",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "امیرمحمد رمضانیان",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "محمد اسفندیاری",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "علی انارکی",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "محمدمتین روحانی",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "محمدحسین مولادوست",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "حسن رضاپور",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "امیرارسلان شاد",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "امیرحسین جمالی",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "ابوالفضل حجاز",
+          "status": "موجود",
+          "score": 5
+        },
+        {
+          "studentId": "محمدرضا نجاتی",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "سجاد تاتار",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "محمدمهدی آدینه",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "بهنام حیدرپور",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "رضا ارجمندنیا",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "کیان محسنی",
+          "status": "موجود",
+          "score": 3
+        },
+        {
+          "studentId": "مهدی احمدی",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "ابوالفضل رضوانی",
+          "status": "موجود",
+          "score": 3.5
+        },
+        {
+          "studentId": "امیرحسام عباسی زرقری",
+          "status": "غایب",
+          "score": null
+        },
+        {
+          "studentId": "علی شاکری",
+          "status": "موجود",
+          "score": 2.75
+        },
+        {
+          "studentId": "امیررضا پیری",
+          "status": "موجود",
+          "score": 4
+        },
+        {
+          "studentId": "محمد قنبری",
+          "status": "موجود",
+          "score": 2.5
+        },
+        {
+          "studentId": "یاسین یزدان شناس",
+          "status": "موجود",
+          "score": 3
+        },
+        {
+          "studentId": "پارسا طالبی",
+          "status": "موجود",
+          "score": 4.5
+        },
+        {
+          "studentId": "امیرعلی بوژمهرانی",
+          "status": "موجود",
+          "score": 5
+        }
+      ]
+    }
+  ],
   "discipline": [],
-  "rewards": []
+  "rewards": [
+    {
+      "id": 1796245750863,
+      "studentId": "امیرحسین چوپانی",
+      "score": 1,
+      "date": "1405/7/‌",
+      "status": "فعال"
+    },
+    {
+      "id": 1796245769271,
+      "studentId": "محمدطاها قربانی",
+      "score": 1,
+      "date": "1405/8/‌",
+      "status": "فعال"
+    },
+    {
+      "id": 1796245800095,
+      "studentId": "محمدمهدی آدینه",
+      "score": 2,
+      "date": "1405/9/‌",
+      "status": "فعال"
+    }
+  ]
 }
