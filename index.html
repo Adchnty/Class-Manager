@@ -258,7 +258,6 @@
         // گرفتن اطلاعات از فایل داده‌ای
         let db = { students: [], homeworks: [], attendance: [], quizzes: [], discipline: [], rewards: [] };
         
-        // 👇 اینجا تکنیک Cache Buster اعمال شده 👇
         fetch('data.json?v=' + Date.now())
             .then(response => {
                 if (!response.ok) throw new Error('فایل data.json یافت نشد');
@@ -279,6 +278,15 @@
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             document.getElementById('page-' + pageId).classList.add('active');
             window.scrollTo(0, 0);
+        }
+
+        // تابع کمکی برای مرتب‌سازی بر اساس نام خانوادگی
+        function sortByFamily(arr, idField) {
+            return [...arr].sort((a, b) => {
+                let famA = a[idField].split(' ').pop(); // کلمه آخر (فامیل)
+                let famB = b[idField].split(' ').pop(); // کلمه آخر (فامیل)
+                return famA.localeCompare(famB, 'fa');
+            });
         }
 
         // 1. دانش‌آموزان (مرتب‌سازی بر اساس نام خانوادگی)
@@ -382,7 +390,7 @@
             goToPage('student-info');
         }
 
-        // 2. تکالیف (مرتب‌سازی بر اساس نام خانوادگی)
+        // 2. تکالیف
         function renderHomeworks() {
             const container = document.getElementById('homework-list-container'); container.innerHTML = '';
             if (db.homeworks.length === 0) { container.innerHTML = '<div class="empty-state">خالی</div>'; return; }
@@ -394,9 +402,13 @@
             const hw = db.homeworks.find(h => h.id === hwId); if(!hw) return;
             document.getElementById('hd-title').innerText = hw.title;
             let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th></tr></thead><tbody>`;
-            [...hw.records].sort((a,b) => a.studentId.localeCompare(b.studentId, 'fa')).forEach(rec => {
+            
+            // 👇 اینجا از تابع مرتب‌سازی بر اساس نام خانوادگی استفاده شده 👇
+            sortByFamily(hw.records, 'studentId').forEach(rec => {
                 html += `<tr><td>${rec.studentId}</td><td>${rec.status}</td></tr>`;
             });
+            // 👆 ----------------------------------------------- 👆
+
             html += `</tbody></table></div>`;
             document.getElementById('hd-details-content').innerHTML = html; goToPage('homework-details');
         }
@@ -413,9 +425,13 @@
             const att = db.attendance.find(a => a.id === attId); if(!att) return;
             document.getElementById('ad-title').innerText = 'جزئیات حضور و غیاب';
             let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th></tr></thead><tbody>`;
-            [...att.records].sort((a,b) => a.studentId.localeCompare(b.studentId, 'fa')).forEach(rec => {
+            
+            // 👇 اینجا از تابع مرتب‌سازی بر اساس نام خانوادگی استفاده شده 👇
+            sortByFamily(att.records, 'studentId').forEach(rec => {
                 html += `<tr><td>${rec.studentId}</td><td>${rec.status}</td></tr>`;
             });
+            // 👆 ----------------------------------------------- 👆
+
             html += `</tbody></table></div>`;
             document.getElementById('ad-details-content').innerHTML = html; goToPage('attendance-details');
         }
@@ -432,9 +448,13 @@
             const quiz = db.quizzes.find(q => q.id === quizId); if(!quiz) return;
             document.getElementById('qd-title').innerText = `${quiz.title} (از ${quiz.maxScore})`;
             let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th><th>نمره</th></tr></thead><tbody>`;
-            [...quiz.records].sort((a,b) => a.studentId.localeCompare(b.studentId, 'fa')).forEach(rec => {
+            
+            // 👇 اینجا از تابع مرتب‌سازی بر اساس نام خانوادگی استفاده شده 👇
+            sortByFamily(quiz.records, 'studentId').forEach(rec => {
                 html += `<tr><td>${rec.studentId}</td><td>${rec.status}</td><td>${rec.status === 'غایب' ? '-' : rec.score + ' / ' + quiz.maxScore}</td></tr>`;
             });
+            // 👆 ----------------------------------------------- 👆
+
             html += `</tbody></table></div>`;
             document.getElementById('qd-details-content').innerHTML = html; goToPage('quiz-details');
         }
