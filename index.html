@@ -122,14 +122,41 @@
             opacity: 0.7;
             margin-top: 5px;
         }
+
+        .student-login-wrap { width:100%; max-width:430px; margin:9vh auto; background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:28px 22px; box-shadow:0 18px 38px rgba(0,0,0,.32); text-align:center; }
+        .student-login-wrap h2 { color:var(--primary); font-size:22px; margin-bottom:8px; }
+        .student-login-wrap p { color:var(--text-muted); font-size:13px; margin-bottom:20px; line-height:1.9; }
+        .student-login-wrap select, .student-login-wrap input { width:100%; padding:13px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:15px; margin-bottom:12px; outline:none; }
+        .student-login-wrap select:focus, .student-login-wrap input:focus { border-color:var(--primary); }
+        .student-login-btn { width:100%; border:0; border-radius:10px; padding:13px; color:white; background:var(--primary); font-weight:bold; font-size:15px; cursor:pointer; }
+        .student-login-error { display:none; color:var(--danger); font-size:13px; margin-top:12px; }
+        .student-login-status { color:var(--text-muted); font-size:12px; margin-top:10px; }
+        .student-account-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:18px; padding:10px 12px; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+        .student-account-bar span { font-size:13px; color:var(--text-muted); }
+        .student-account-bar button { border:1px solid var(--border); color:var(--text); background:var(--bg); border-radius:8px; padding:7px 10px; cursor:pointer; }
+
     </style>
 </head>
 <body>
 
-    <div class="app-container">
+
+    <div id="student-login" class="student-login-wrap">
+        <h2><i class="fa-solid fa-user-lock"></i> ورود دانش‌آموز</h2>
+        <p>نام خود را انتخاب کنید و رمز شخصی پنل را وارد کنید.</p>
+        <select id="student-login-name">
+            <option value="">در حال دریافت فهرست دانش‌آموزان...</option>
+        </select>
+        <input id="student-login-password" type="password" autocomplete="current-password" placeholder="رمز شخصی پنل">
+        <button class="student-login-btn" onclick="loginStudent()">ورود به پنل</button>
+        <div id="student-login-error" class="student-login-error">رمز یا دانش‌آموز انتخاب شده اشتباه است</div>
+        <div id="student-login-status" class="student-login-status"></div>
+    </div>
+
+    <div class="app-container" id="student-main-app" style="display:none;">
 
         <!-- صفحه اصلی -->
         <div id="page-menu" class="page active">
+            <div class="student-account-bar"><span id="student-account-name">حساب دانش‌آموز</span><button onclick="logoutStudent()"><i class="fa-solid fa-right-from-bracket"></i> خروج از حساب</button></div>
             <div class="main-menu-header">
                 <h1><i class="fa-solid fa-eye"></i> مشاهده وضعیت کلاس</h1>
             </div>
@@ -161,7 +188,7 @@
                 </div>
                 <div class="menu-card" onclick="goToPage('grouping')">
                     <div class="menu-icon" style="color: #38bdf8; background-color: rgba(56, 189, 248, 0.15);"><i class="fa-solid fa-people-group"></i></div>
-                    <div class="menu-text"><h3>گروه‌بندی‌ها</h3><p>مشاهده گروه‌ها، میانگین و تاریخچه</p></div>
+                    <div class="menu-text"><h3>گروه‌بندی‌ها</h3><p>مشاهده گروه خود و تاریخچه</p></div>
                 </div>
             </div>
         </div>
@@ -290,23 +317,98 @@
     </div>
 
     <script>
-        // گرفتن اطلاعات از فایل داده‌ای
+        // دریافت اطلاعات از data.json و آماده‌سازی ورود دانش‌آموز
         let db = { students: [], homeworks: [], attendance: [], quizzes: [], discipline: [], rewards: [] };
-        
+        let currentStudentFullName = null;
+        let dataReady = false;
+
+        function ensureStudentDbShape(data) {
+            const safe = data && typeof data === 'object' ? data : {};
+            ['students','homeworks','attendance','quizzes','discipline','rewards'].forEach(key => {
+                if (!Array.isArray(safe[key])) safe[key] = [];
+            });
+            return safe;
+        }
+
+        async function sha256StudentPassword(password) {
+            const bytes = new TextEncoder().encode(String(password));
+            const digest = await crypto.subtle.digest('SHA-256', bytes);
+            return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function populateStudentLoginNames() {
+            const select = document.getElementById('student-login-name');
+            select.innerHTML = '<option value="">-- نام خود را انتخاب کنید --</option>';
+            [...db.students].sort((a,b) => (a.family || '').localeCompare(b.family || '', 'fa')).forEach(s => {
+                const fullName = `${s.name || ''} ${s.family || ''}`.trim();
+                const option = document.createElement('option');
+                option.value = fullName;
+                option.textContent = fullName;
+                select.appendChild(option);
+            });
+            document.getElementById('student-login-status').textContent = db.students.length ? 'برای ورود، نام و رمز شخصی خود را وارد کنید.' : 'فهرست دانش‌آموزان در data.json خالی است.';
+        }
+
+        async function loginStudent() {
+            const fullName = document.getElementById('student-login-name').value;
+            const password = document.getElementById('student-login-password').value;
+            const error = document.getElementById('student-login-error');
+            error.style.display = 'none';
+            const student = db.students.find(s => `${s.name || ''} ${s.family || ''}`.trim() === fullName);
+            if (!dataReady || !student || !password || !student.panelPasswordHash) {
+                error.style.display = 'block';
+                document.getElementById('student-login-password').value = '';
+                return;
+            }
+            try {
+                const enteredHash = await sha256StudentPassword(password);
+                if (enteredHash !== student.panelPasswordHash) {
+                    error.style.display = 'block';
+                    document.getElementById('student-login-password').value = '';
+                    return;
+                }
+                currentStudentFullName = fullName;
+                document.getElementById('student-login').style.display = 'none';
+                document.getElementById('student-main-app').style.display = 'block';
+                document.getElementById('student-account-name').textContent = `وارد شده: ${fullName}`;
+                document.getElementById('student-login-password').value = '';
+                renderAll();
+                goToPage('menu');
+            } catch (e) {
+                error.style.display = 'block';
+                document.getElementById('student-login-password').value = '';
+            }
+        }
+
+        function logoutStudent() {
+            currentStudentFullName = null;
+            document.getElementById('student-main-app').style.display = 'none';
+            document.getElementById('student-login').style.display = 'block';
+            document.getElementById('student-login-name').value = '';
+            document.getElementById('student-login-password').value = '';
+            document.getElementById('student-login-error').style.display = 'none';
+            window.studentGroupingQuizDetails = [];
+            goToPage('menu');
+        }
+
+        document.getElementById('student-login-password').addEventListener('keydown', e => {
+            if (e.key === 'Enter') loginStudent();
+        });
+
         fetch('data.json?v=' + Date.now())
             .then(response => {
                 if (!response.ok) throw new Error('فایل data.json یافت نشد');
                 return response.json();
             })
             .then(data => {
-                if (data && data.students) {
-                    db = data;
-                    renderAll();
-                }
+                db = ensureStudentDbShape(data);
+                dataReady = true;
+                populateStudentLoginNames();
             })
             .catch(error => {
                 console.warn('اطلاعات از فایل خوانده نشد:', error);
-                renderAll();
+                document.getElementById('student-login-status').textContent = 'فایل data.json بارگذاری نشد. آن را کنار پنل قرار دهید.';
+                document.getElementById('student-login-name').innerHTML = '<option value="">فهرست در دسترس نیست</option>';
             });
 
         function goToPage(pageId) {
@@ -327,20 +429,15 @@
         // 1. دانش‌آموزان (مرتب‌سازی بر اساس نام خانوادگی)
         function renderStudents() {
             const tbody = document.getElementById('table-students'); tbody.innerHTML = '';
-            if (db.students.length === 0) { tbody.innerHTML = '<tr><td colspan="3" class="empty-state">خالی</td></tr>'; return; }
-            const sorted = [...db.students].sort((a,b) => (a.family || '').localeCompare(b.family || '', 'fa'));
-            sorted.forEach(s => {
-                const fullName = `${s.name} ${s.family}`;
-                tbody.innerHTML += `<tr>
-                    <td>${s.name}</td>
-                    <td>${s.family}</td>
-                    <td><button class="btn-action" onclick="showStudentInfo('${fullName}')">مشاهده اطلاعات</button></td>
-                </tr>`;
-            });
+            if (!currentStudentFullName) return;
+            const student = db.students.find(s => `${s.name} ${s.family}`.trim() === currentStudentFullName);
+            if (!student) { tbody.innerHTML = '<tr><td colspan="3" class="empty-state">اطلاعات حساب پیدا نشد.</td></tr>'; return; }
+            tbody.innerHTML = `<tr><td>${student.name}</td><td>${student.family}</td><td><button class="btn-action" onclick="showStudentInfo('${currentStudentFullName}')">مشاهده اطلاعات من</button></td></tr>`;
         }
 
         // مشاهده اطلاعات کامل
         function showStudentInfo(fullName) {
+            if (!currentStudentFullName || fullName !== currentStudentFullName) return;
             const student = db.students.find(s => `${s.name} ${s.family}` === fullName);
             if (!student) return;
 
@@ -428,21 +525,18 @@
         // 2. تکالیف
         function renderHomeworks() {
             const container = document.getElementById('homework-list-container'); container.innerHTML = '';
-            if (db.homeworks.length === 0) { container.innerHTML = '<div class="empty-state">خالی</div>'; return; }
-            [...db.homeworks].reverse().forEach(hw => {
+            const visibleHomeworks = db.homeworks.filter(hw => (hw.records || []).some(rec => rec.studentId === currentStudentFullName));
+            if (visibleHomeworks.length === 0) { container.innerHTML = '<div class="empty-state">تکلیفی برای حساب شما ثبت نشده است.</div>'; return; }
+            [...visibleHomeworks].reverse().forEach(hw => {
                 container.innerHTML += `<div class="session-row"><div class="session-info"><h4>${hw.title}</h4><p>${hw.date}</p></div><button class="btn-action" onclick="showHomeworkDetails(${hw.id})">مشاهده جزئیات</button></div>`;
             });
         }
         function showHomeworkDetails(hwId) {
             const hw = db.homeworks.find(h => h.id === hwId); if(!hw) return;
             document.getElementById('hd-title').innerText = hw.title;
-            let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th></tr></thead><tbody>`;
-            
-            // 👇 اینجا از تابع مرتب‌سازی بر اساس نام خانوادگی استفاده شده 👇
-            sortByFamily(hw.records, 'studentId').forEach(rec => {
-                html += `<tr><td>${rec.studentId}</td><td>${rec.status}</td></tr>`;
-            });
-            // 👆 ----------------------------------------------- 👆
+            const ownRecord = (hw.records || []).find(rec => rec.studentId === currentStudentFullName);
+            if (!ownRecord) return;
+            let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th></tr></thead><tbody><tr><td>${currentStudentFullName}</td><td>${ownRecord.status}</td></tr></tbody></table></div>`;
 
             html += `</tbody></table></div>`;
             document.getElementById('hd-details-content').innerHTML = html; goToPage('homework-details');
@@ -451,21 +545,18 @@
         // 3. حضور و غیاب
         function renderAttendances() {
             const container = document.getElementById('attendance-list-container'); container.innerHTML = '';
-            if (db.attendance.length === 0) { container.innerHTML = '<div class="empty-state">خالی</div>'; return; }
-            [...db.attendance].reverse().forEach(att => {
+            const visibleAttendance = db.attendance.filter(att => (att.records || []).some(rec => rec.studentId === currentStudentFullName));
+            if (visibleAttendance.length === 0) { container.innerHTML = '<div class="empty-state">اطلاعاتی برای حساب شما ثبت نشده است.</div>'; return; }
+            [...visibleAttendance].reverse().forEach(att => {
                 container.innerHTML += `<div class="session-row"><div class="session-info"><h4>جلسه حضور و غیاب</h4><p>${att.date}</p></div><button class="btn-action" onclick="showAttendanceDetails(${att.id})">مشاهده جزئیات</button></div>`;
             });
         }
         function showAttendanceDetails(attId) {
             const att = db.attendance.find(a => a.id === attId); if(!att) return;
             document.getElementById('ad-title').innerText = 'جزئیات حضور و غیاب';
-            let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th></tr></thead><tbody>`;
-            
-            // 👇 اینجا از تابع مرتب‌سازی بر اساس نام خانوادگی استفاده شده 👇
-            sortByFamily(att.records, 'studentId').forEach(rec => {
-                html += `<tr><td>${rec.studentId}</td><td>${rec.status}</td></tr>`;
-            });
-            // 👆 ----------------------------------------------- 👆
+            const ownRecord = (att.records || []).find(rec => rec.studentId === currentStudentFullName);
+            if (!ownRecord) return;
+            let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th></tr></thead><tbody><tr><td>${currentStudentFullName}</td><td>${ownRecord.status}</td></tr></tbody></table></div>`;
 
             html += `</tbody></table></div>`;
             document.getElementById('ad-details-content').innerHTML = html; goToPage('attendance-details');
@@ -474,21 +565,18 @@
         // 4. کوییزها
         function renderQuizzes() {
             const container = document.getElementById('quiz-list-container'); container.innerHTML = '';
-            if (db.quizzes.length === 0) { container.innerHTML = '<div class="empty-state">خالی</div>'; return; }
-            [...db.quizzes].reverse().forEach(q => {
+            const visibleQuizzes = db.quizzes.filter(q => (q.records || []).some(rec => rec.studentId === currentStudentFullName));
+            if (visibleQuizzes.length === 0) { container.innerHTML = '<div class="empty-state">نمره‌ای برای حساب شما ثبت نشده است.</div>'; return; }
+            [...visibleQuizzes].reverse().forEach(q => {
                 container.innerHTML += `<div class="session-row"><div class="session-info"><h4>${q.title} (از ${q.maxScore})</h4><p>${q.date}</p></div><button class="btn-action" onclick="showQuizDetails(${q.id})">مشاهده جزئیات</button></div>`;
             });
         }
         function showQuizDetails(quizId) {
             const quiz = db.quizzes.find(q => q.id === quizId); if(!quiz) return;
             document.getElementById('qd-title').innerText = `${quiz.title} (از ${quiz.maxScore})`;
-            let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th><th>نمره</th></tr></thead><tbody>`;
-            
-            // 👇 اینجا از تابع مرتب‌سازی بر اساس نام خانوادگی استفاده شده 👇
-            sortByFamily(quiz.records, 'studentId').forEach(rec => {
-                html += `<tr><td>${rec.studentId}</td><td>${rec.status}</td><td>${rec.status === 'غایب' ? '-' : rec.score + ' / ' + quiz.maxScore}</td></tr>`;
-            });
-            // 👆 ----------------------------------------------- 👆
+            const ownRecord = (quiz.records || []).find(rec => rec.studentId === currentStudentFullName);
+            if (!ownRecord) return;
+            let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th><th>نمره</th></tr></thead><tbody><tr><td>${currentStudentFullName}</td><td>${ownRecord.status}</td><td>${ownRecord.status === 'غایب' ? '-' : ownRecord.score + ' / ' + quiz.maxScore}</td></tr></tbody></table></div>`;
 
             html += `</tbody></table></div>`;
             document.getElementById('qd-details-content').innerHTML = html; goToPage('quiz-details');
@@ -497,8 +585,9 @@
         // 5. انضباطی
         function renderDiscipline() {
             const tbody = document.getElementById('table-discipline'); tbody.innerHTML = '';
-            if (db.discipline.length === 0) { tbody.innerHTML = '<tr><td colspan="3" class="empty-state">خالی</td></tr>'; return; }
-            db.discipline.slice().reverse().forEach(d => {
+            const ownDiscipline = db.discipline.filter(d => d.studentId === currentStudentFullName);
+            if (ownDiscipline.length === 0) { tbody.innerHTML = '<tr><td colspan="3" class="empty-state">موردی برای حساب شما ثبت نشده است.</td></tr>'; return; }
+            ownDiscipline.slice().reverse().forEach(d => {
                 const isDeleted = d.status === 'پاک شده (با اثر)';
                 let statusHtml = isDeleted ? '<span style="color: var(--text-muted);">پاک شده</span>' : '<span style="color: var(--danger); font-weight: bold;">کوییز صفر</span>';
                 tbody.innerHTML += `<tr><td>${d.studentId}</td><td>${d.date}</td><td>${statusHtml}</td></tr>`;
@@ -508,8 +597,9 @@
         // 6. تشویقی
         function renderRewards() {
             const tbody = document.getElementById('table-rewards'); tbody.innerHTML = '';
-            if (db.rewards.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="empty-state">خالی</td></tr>'; return; }
-            db.rewards.slice().reverse().forEach(r => {
+            const ownRewards = db.rewards.filter(r => r.studentId === currentStudentFullName);
+            if (ownRewards.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="empty-state">تشویقی برای حساب شما ثبت نشده است.</td></tr>'; return; }
+            ownRewards.slice().reverse().forEach(r => {
                 const isDeleted = r.status === 'پاک شده (با اثر)';
                 let scoreHtml = isDeleted ? `<span style="color: var(--text-muted); text-decoration: line-through;">${r.score}+</span>` : `<span style="color: var(--success); font-weight: bold;">${r.score}+</span>`;
                 tbody.innerHTML += `<tr><td>${r.studentId}</td><td>${scoreHtml}</td><td>${r.date}</td><td>${r.status}</td></tr>`;
@@ -629,17 +719,21 @@
         }
 
         function renderGroupingMember(member, leader, quizzesForGrouping) {
-            const detailIndex = window.studentGroupingQuizDetails.length;
-            window.studentGroupingQuizDetails.push({ studentName: member.name, quizzes: quizzesForGrouping || [] });
+            const isSelf = member.name === currentStudentFullName;
+            const isCurrentUserLeader = currentStudentFullName === leader;
             const isLeader = member.name === leader;
-            return `<div class="group-member-wrap">
-                <div class="group-member">
-                    <span>${escapeGroupingHtml(member.name)}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</span>
-                    <strong style="font-size:12px; white-space:nowrap;">میانگین: ${escapeGroupingHtml(member.avg)} از ۵</strong>
-                </div>
-                <button class="btn-sm btn-sm-primary" onclick="toggleStudentGroupingQuizDetails(this, ${detailIndex})">کوییزها</button>
-                <div class="student-quiz-details"></div>
-            </div>`;
+            if (!isSelf && !isCurrentUserLeader) return '';
+            if (isSelf) {
+                const detailIndex = window.studentGroupingQuizDetails.length;
+                window.studentGroupingQuizDetails.push({ studentName: member.name, quizzes: quizzesForGrouping || [] });
+                return `<div class="group-member-wrap">
+                    <div class="group-member"><span>${escapeGroupingHtml(member.name)}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''} <span class="leader-badge">حساب شما</span></span>
+                    <strong style="font-size:12px; white-space:nowrap;">میانگین شما: ${escapeGroupingHtml(member.avg)} از ۵</strong></div>
+                    <button class="btn-sm btn-sm-primary" onclick="toggleStudentGroupingQuizDetails(this, ${detailIndex})">کوییزهای من</button>
+                    <div class="student-quiz-details"></div>
+                </div>`;
+            }
+            return `<div class="group-member-wrap"><div class="group-member"><span>${escapeGroupingHtml(member.name)}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</span></div></div>`;
         }
 
         function toggleStudentGroupingQuizDetails(button, detailIndex) {
@@ -682,21 +776,19 @@
         function renderStudentGroupingRecord(record, target) {
             let html = '';
             const groupNames = sortStudentGroupNames(record.groups);
-            if (!groupNames.length) {
-                target.innerHTML = '<div class="empty-state">برای این مرحله گروهی ثبت نشده است.</div>';
-                return;
-            }
+            let foundOwnGroup = false;
             groupNames.forEach(groupName => {
                 const members = record.groups[groupName] || [];
+                const ownMember = members.find(member => member.name === currentStudentFullName);
+                if (!ownMember) return;
+                foundOwnGroup = true;
                 const leader = (record.leaders && record.leaders[groupName]) || (members[0] && members[0].name) || '';
                 html += `<div class="group-section"><div class="group-header">گروه ${escapeGroupingHtml(groupName)}</div>`;
-                if (!members.length) html += '<p class="group-note">اعضایی ثبت نشده.</p>';
-                else sortGroupMembersByFamily(members).forEach(member => {
-                    html += renderGroupingMember(member, leader, record.quizzes || []);
-                });
+                sortGroupMembersByFamily(members).forEach(member => { html += renderGroupingMember(member, leader, record.quizzes || []); });
                 html += '</div>';
             });
-            target.innerHTML = html;
+            if (!foundOwnGroup) target.innerHTML = '<div class="empty-state">در این مرحله گروهی برای شما ثبت نشده است.</div>';
+            else target.innerHTML = html;
         }
 
         function renderGrouping() {
@@ -712,18 +804,18 @@
 
             const latest = studentGroupingHistory[studentGroupingHistory.length - 1];
             let html = '<div class="group-header">گروه‌بندی فعلی</div>';
-            const currentContainer = document.createElement('div');
-            currentContainer.innerHTML = '';
             const groupNames = sortStudentGroupNames(latest.groups);
+            let foundOwnGroup = false;
             groupNames.forEach(groupName => {
                 const members = latest.groups[groupName] || [];
+                if (!members.some(member => member.name === currentStudentFullName)) return;
+                foundOwnGroup = true;
                 const leader = latest.leaders[groupName] || (members[0] && members[0].name) || '';
                 html += `<div class="group-section"><div class="group-header">گروه ${escapeGroupingHtml(groupName)}</div>`;
-                sortGroupMembersByFamily(members).forEach(member => {
-                    html += renderGroupingMember(member, leader, latest.quizzes);
-                });
+                sortGroupMembersByFamily(members).forEach(member => { html += renderGroupingMember(member, leader, latest.quizzes); });
                 html += '</div>';
             });
+            if (!foundOwnGroup) html += '<div class="empty-state">برای شما در گروه‌بندی فعلی گروهی ثبت نشده است.</div>';
 
             html += '<div class="group-section"><div class="group-header">تاریخچه گروه‌بندی</div>';
             studentGroupingHistory.slice().reverse().forEach((record, reverseIndex) => {
@@ -748,6 +840,7 @@
         }
 
         function renderAll() {
+            if (!currentStudentFullName) return;
             renderStudents(); renderHomeworks(); renderAttendances(); renderQuizzes();
             renderDiscipline(); renderRewards(); renderGrouping();
         }
