@@ -84,6 +84,20 @@
         .status-warn { color: var(--warning); font-weight: bold; }
         .status-muted { color: var(--text-muted); }
 
+        /* گروه‌بندی‌ها و جزئیات کوییز هر مرحله */
+        .group-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 15px; }
+        .group-header { font-size: 16px; font-weight: bold; color: var(--primary); padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+        .group-member-card { border: 1px solid var(--border); border-radius: 9px; padding: 10px; margin-bottom: 8px; }
+        .group-member-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .leader-badge { display: inline-block; color: #fbbf24; background: rgba(245,158,11,.13); border-radius: 5px; padding: 2px 6px; font-size: 10px; margin-right: 4px; }
+        .group-average { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+        .group-quiz-panel { display: none; margin-top: 10px; padding: 10px; border-radius: 8px; background: rgba(0,0,0,.18); }
+        .group-quiz-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+        .group-quiz-row:last-child { border-bottom: 0; }
+        .group-history-card { background: rgba(0,0,0,.16); border: 1px solid var(--border); border-radius: 9px; padding: 12px; margin-bottom: 10px; }
+        .group-history-content { display: none; margin-top: 12px; }
+        .group-note { color: var(--text-muted); font-size: 11px; line-height: 1.8; margin-top: 8px; }
+
         /* استایل فوتر */
         .footer { display: none; }
         #page-menu.active ~ .footer { display: block; }
@@ -145,6 +159,10 @@
                 <div class="menu-card" onclick="goToPage('rewards')">
                     <div class="menu-icon" style="color: #eab308; background-color: rgba(234, 179, 8, 0.15);"><i class="fa-solid fa-star"></i></div>
                     <div class="menu-text"><h3>نمرات تشویقی</h3><p>مشاهده امتیازها</p></div>
+                </div>
+                <div class="menu-card" onclick="goToPage('grouping')">
+                    <div class="menu-icon" style="color: #38bdf8; background-color: rgba(56, 189, 248, 0.15);"><i class="fa-solid fa-people-group"></i></div>
+                    <div class="menu-text"><h3>گروه‌بندی‌ها</h3><p>مشاهده گروه فعلی و تاریخچه مراحل</p></div>
                 </div>
             </div>
         </div>
@@ -245,6 +263,15 @@
             </div>
         </div>
 
+        <!-- 7. گروه‌بندی‌ها -->
+        <div id="page-grouping" class="page">
+            <div class="page-header">
+                <h2 class="page-title">گروه‌بندی‌ها</h2>
+                <button class="btn-back" onclick="goToPage('menu')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
+            </div>
+            <div id="grouping-list-container"></div>
+        </div>
+
         <!-- فوتر -->
         <div class="footer">
             <span>ساخته شده توسط:</span>
@@ -266,6 +293,13 @@
             .then(data => {
                 if (data && data.students) {
                     db = data;
+                    // سازگاری با فایل‌های پشتیبان قدیمی و ساختار جدید پنل معلم
+                    ['students', 'homeworks', 'attendance', 'quizzes', 'discipline', 'rewards'].forEach(key => {
+                        if (!Array.isArray(db[key])) db[key] = [];
+                    });
+                    if (!db.groups || typeof db.groups !== 'object') db.groups = {};
+                    if (!db.leaders || typeof db.leaders !== 'object') db.leaders = {};
+                    if (!Array.isArray(db.groupHistory)) db.groupHistory = [];
                     renderAll();
                 }
             })
@@ -481,9 +515,153 @@
             });
         }
 
+        // 7. گروه‌بندی‌ها؛ اطلاعات از فایل data.json صادرشده توسط پنل معلم خوانده می‌شود.
+        window.studentGroupQuizDetails = [];
+
+        function escapeStudentHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[char]);
+        }
+
+        function getGroupSortNumber(name) {
+            return [...String(name)].reduce((number, char) => number * 26 + char.charCodeAt(0) - 64, 0);
+        }
+
+        function getStudentGroupQuizHtml(studentName, quizzes) {
+            let html = `<div style="font-weight:bold; margin-bottom:8px;">نمره‌های مرحله برای ${escapeStudentHtml(studentName)}</div>`;
+            if (!Array.isArray(quizzes) || quizzes.length === 0) {
+                return html + `<p class="group-note">اطلاعات کوییزهای این مرحله در فایل داده ثبت نشده است. برای دریافت این قابلیت، از نسخه جدید پنل معلم خروجی data.json بگیرید.</p>`;
+            }
+
+            quizzes.forEach((quiz, index) => {
+                const record = (quiz.records || []).find(item => item.studentId === studentName);
+                let scoreText = 'ثبت نشده';
+                if (record) {
+                    if (record.status === 'غایب') scoreText = 'غایب';
+                    else if (record.score !== null && record.score !== undefined && record.score !== '') {
+                        scoreText = `${escapeStudentHtml(record.score)} از ${escapeStudentHtml(quiz.maxScore)}`;
+                    }
+                }
+                html += `<div class="group-quiz-row">
+                    <span>${index + 1}. ${escapeStudentHtml(quiz.title || 'کوییز بدون عنوان')}<small style="display:block;color:var(--text-muted);margin-top:3px;">${escapeStudentHtml(quiz.date || 'بدون تاریخ')}</small></span>
+                    <strong style="white-space:nowrap;">${scoreText}</strong>
+                </div>`;
+            });
+            html += `<p class="group-note">کوییز ۱۰ نمره‌ای در محاسبه گروه‌بندی معادل دو کوییز است، اما در این فهرست فقط یک بار نمایش داده می‌شود.</p>`;
+            return html;
+        }
+
+        function buildStudentGroupsHtml(groups, leaders, quizzes) {
+            let html = '';
+            const groupNames = Object.keys(groups || {}).sort((a, b) => getGroupSortNumber(a) - getGroupSortNumber(b));
+            if (groupNames.length === 0) return `<div class="empty-state">هنوز گروه‌بندی‌ای ثبت نشده است.</div>`;
+
+            groupNames.forEach(groupName => {
+                const members = groups[groupName] || [];
+                const leader = (leaders && leaders[groupName]) || (members[0] && members[0].name) || '';
+                html += `<div class="group-section"><div class="group-header">گروه ${escapeStudentHtml(groupName)}</div>`;
+                if (!members.length) {
+                    html += `<p class="group-note">اعضایی در این گروه ثبت نشده‌اند.</p>`;
+                } else {
+                    // مرتب‌سازی صرفاً برای نمایش است و رتبه و عضویت گروه را تغییر نمی‌دهد.
+                    const sortedMembers = [...members].sort((a, b) => {
+                        const getFamily = fullName => {
+                            const student = (db.students || []).find(item => `${item.name} ${item.family}` === fullName);
+                            return student?.family || String(fullName).trim().split(/\s+/).slice(1).join(' ');
+                        };
+                        return getFamily(a.name).localeCompare(getFamily(b.name), 'fa');
+                    });
+                    sortedMembers.forEach(member => {
+                        const detailIndex = window.studentGroupQuizDetails.length;
+                        window.studentGroupQuizDetails.push({ studentName: member.name, quizzes: Array.isArray(quizzes) ? quizzes : [] });
+                        const isLeader = member.name === leader;
+                        html += `<div class="group-member-card">
+                            <div class="group-member-line">
+                                <span>${escapeStudentHtml(member.name)}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</span>
+                                <span class="group-average">میانگین: ${escapeStudentHtml(member.avg ?? '0.00')} از ۵</span>
+                            </div>
+                            <button class="btn-action" style="margin:9px 0 0 0;" onclick="toggleStudentGroupQuizDetails(this, ${detailIndex})">کوییزها</button>
+                            <div class="group-quiz-panel"></div>
+                        </div>`;
+                    });
+                }
+                html += `</div>`;
+            });
+            return html;
+        }
+
+        function toggleStudentGroupQuizDetails(button, detailIndex) {
+            const card = button.closest('.group-member-card');
+            const panel = card?.querySelector('.group-quiz-panel');
+            const detail = window.studentGroupQuizDetails[detailIndex];
+            if (!panel || !detail) return;
+            if (panel.style.display === 'block') {
+                panel.style.display = 'none';
+                button.innerText = 'کوییزها';
+                return;
+            }
+            panel.innerHTML = getStudentGroupQuizHtml(detail.studentName, detail.quizzes);
+            panel.style.display = 'block';
+            button.innerText = 'بستن کوییزها';
+        }
+
+        function toggleStudentHistoryGrouping(button, historyIndex) {
+            const card = button.closest('.group-history-card');
+            const panel = card?.querySelector('.group-history-content');
+            const record = db.groupHistory?.[historyIndex];
+            if (!panel || !record) return;
+            if (panel.style.display === 'block') {
+                panel.style.display = 'none';
+                button.innerText = 'مشاهده گروه‌های این مرحله';
+                return;
+            }
+            const quizzes = Array.isArray(record.quizzes) ? record.quizzes : [];
+            panel.innerHTML = buildStudentGroupsHtml(record.groups || {}, record.leaders || {}, quizzes);
+            panel.style.display = 'block';
+            button.innerText = 'بستن جزئیات مرحله';
+        }
+
+        function renderGrouping() {
+            const container = document.getElementById('grouping-list-container');
+            if (!container) return;
+            window.studentGroupQuizDetails = [];
+
+            const history = Array.isArray(db.groupHistory) ? db.groupHistory : [];
+            const latest = history.length ? history[history.length - 1] : null;
+            const currentGroups = db.groups && Object.keys(db.groups).length ? db.groups : (latest?.groups || {});
+            const currentLeaders = db.leaders && Object.keys(db.leaders).length ? db.leaders : (latest?.leaders || {});
+            const currentQuizzes = Array.isArray(latest?.quizzes) ? latest.quizzes : [];
+
+            let html = `<div class="group-section"><div class="group-header"><i class="fa-solid fa-people-group"></i> گروه‌بندی فعلی</div>`;
+            if (!Object.keys(currentGroups || {}).length) {
+                html += `<p class="group-note">هنوز گروه‌بندی‌ای ثبت نشده است. پس از انجام گروه‌بندی در پنل معلم و دریافت فایل data.json جدید، گروه‌ها اینجا نمایش داده می‌شوند.</p>`;
+            } else {
+                html += buildStudentGroupsHtml(currentGroups, currentLeaders, currentQuizzes);
+            }
+            html += `</div>`;
+
+            html += `<div class="group-section"><div class="group-header"><i class="fa-solid fa-clock-rotate-left"></i> تاریخچه گروه‌بندی</div>`;
+            if (!history.length) {
+                html += `<p class="group-note">تاریخچه‌ای در فایل داده ثبت نشده است.</p>`;
+            } else {
+                history.slice().reverse().forEach((record, reverseIndex) => {
+                    const actualIndex = history.length - 1 - reverseIndex;
+                    html += `<div class="group-history-card">
+                        <div style="font-weight:bold;">${escapeStudentHtml(record.type || `گروه‌بندی ${actualIndex + 1}`)}</div>
+                        <div class="group-note">تاریخ آخرین کوییز مرحله: ${escapeStudentHtml(record.date || 'نامشخص')}</div>
+                        <button class="btn-action" style="margin:10px 0 0 0;" onclick="toggleStudentHistoryGrouping(this, ${actualIndex})">مشاهده گروه‌های این مرحله</button>
+                        <div class="group-history-content"></div>
+                    </div>`;
+                });
+            }
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
         function renderAll() {
             renderStudents(); renderHomeworks(); renderAttendances(); renderQuizzes();
-            renderDiscipline(); renderRewards();
+            renderDiscipline(); renderRewards(); renderGrouping();
         }
     </script>
 </body>
