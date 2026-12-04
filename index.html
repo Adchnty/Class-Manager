@@ -162,9 +162,9 @@
             </div>
 
             <div class="menu-grid">
-                <div class="menu-card" onclick="goToPage('students')">
-                    <div class="menu-icon"><i class="fa-solid fa-users"></i></div>
-                    <div class="menu-text"><h3>لیست دانش‌آموزان</h3><p>مشاهده اسامی و اطلاعات</p></div>
+                <div class="menu-card" onclick="showStudentInfo(currentStudentFullName)">
+                    <div class="menu-icon"><i class="fa-solid fa-user"></i></div>
+                    <div class="menu-text"><h3>همه اطلاعات من</h3><p>مشاهده پرونده کامل شخصی</p></div>
                 </div>
                 <div class="menu-card" onclick="goToPage('homework')">
                     <div class="menu-icon" style="color: var(--warning); background-color: rgba(245, 158, 11, 0.15);"><i class="fa-solid fa-book"></i></div>
@@ -207,8 +207,8 @@
         <!-- صفحه اطلاعات کامل دانش‌آموز -->
         <div id="page-student-info" class="page">
             <div class="page-header">
-                <h2 class="page-title">اطلاعات کامل دانش‌آموز</h2>
-                <button class="btn-back" onclick="goToPage('students')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
+                <h2 class="page-title">همه اطلاعات من</h2>
+                <button class="btn-back" onclick="goToPage('menu')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
             </div>
             <div id="student-info-content" style="max-height: 75vh; overflow-y: auto; padding-left: 10px;"></div>
         </div>
@@ -216,10 +216,10 @@
         <!-- 2. تکالیف -->
         <div id="page-homework" class="page">
             <div class="page-header">
-                <h2 class="page-title">مدیریت تکالیف</h2>
+                <h2 class="page-title">وضعیت تکالیف من</h2>
                 <button class="btn-back" onclick="goToPage('menu')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
             </div>
-            <h3 style="margin-bottom: 15px; color: var(--text-muted); font-size: 15px;">تکالیف ثبت شده:</h3>
+            
             <div id="homework-list-container"></div>
         </div>
 
@@ -234,10 +234,10 @@
         <!-- 3. حضور و غیاب -->
         <div id="page-attendance" class="page">
             <div class="page-header">
-                <h2 class="page-title">حضور و غیاب</h2>
+                <h2 class="page-title">وضعیت حضور و غیاب من</h2>
                 <button class="btn-back" onclick="goToPage('menu')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
             </div>
-            <h3 style="margin-bottom: 15px; color: var(--text-muted); font-size: 15px;">جلسات ثبت شده:</h3>
+            
             <div id="attendance-list-container"></div>
         </div>
 
@@ -252,10 +252,10 @@
         <!-- 4. کوییزها -->
         <div id="page-quizzes" class="page">
             <div class="page-header">
-                <h2 class="page-title">مدیریت کوییزها</h2>
+                <h2 class="page-title">نمرات کوییزهای من</h2>
                 <button class="btn-back" onclick="goToPage('menu')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
             </div>
-            <h3 style="margin-bottom: 15px; color: var(--text-muted); font-size: 15px;">کوییزهای ثبت شده:</h3>
+            
             <div id="quiz-list-container"></div>
         </div>
 
@@ -522,64 +522,51 @@
             goToPage('student-info');
         }
 
-        // 2. تکالیف
+        // 2. تکالیف؛ نمایش مستقیم جدول وضعیت همین دانش‌آموز
         function renderHomeworks() {
-            const container = document.getElementById('homework-list-container'); container.innerHTML = '';
-            const visibleHomeworks = db.homeworks.filter(hw => (hw.records || []).some(rec => rec.studentId === currentStudentFullName));
-            if (visibleHomeworks.length === 0) { container.innerHTML = '<div class="empty-state">تکلیفی برای حساب شما ثبت نشده است.</div>'; return; }
-            [...visibleHomeworks].reverse().forEach(hw => {
-                container.innerHTML += `<div class="session-row"><div class="session-info"><h4>${hw.title}</h4><p>${hw.date}</p></div><button class="btn-action" onclick="showHomeworkDetails(${hw.id})">مشاهده جزئیات</button></div>`;
+            const container = document.getElementById('homework-list-container');
+            if (!container) return;
+            const rows = [...(db.homeworks || [])].slice().reverse();
+            if (!rows.length) { container.innerHTML = '<div class="empty-state">هنوز تکلیفی ثبت نشده است.</div>'; return; }
+            let html = `<div class="table-container"><table><thead><tr><th>عنوان تکلیف</th><th>تاریخ</th><th>وضعیت من</th></tr></thead><tbody>`;
+            rows.forEach(hw => {
+                const rec = (hw.records || []).find(r => r.studentId === currentStudentFullName);
+                const status = rec ? (rec.status || 'ثبت نشده') : 'ثبت نشده';
+                html += `<tr><td>${hw.title || 'بدون عنوان'}</td><td>${hw.date || '-'}</td><td>${status}</td></tr>`;
             });
-        }
-        function showHomeworkDetails(hwId) {
-            const hw = db.homeworks.find(h => h.id === hwId); if(!hw) return;
-            document.getElementById('hd-title').innerText = hw.title;
-            const ownRecord = (hw.records || []).find(rec => rec.studentId === currentStudentFullName);
-            if (!ownRecord) return;
-            let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th></tr></thead><tbody><tr><td>${currentStudentFullName}</td><td>${ownRecord.status}</td></tr></tbody></table></div>`;
-
-            html += `</tbody></table></div>`;
-            document.getElementById('hd-details-content').innerHTML = html; goToPage('homework-details');
+            container.innerHTML = html + '</tbody></table></div>';
         }
 
-        // 3. حضور و غیاب
+        // 3. حضور و غیاب؛ یک ردیف برای هر جلسه و فقط وضعیت حساب واردشده
         function renderAttendances() {
-            const container = document.getElementById('attendance-list-container'); container.innerHTML = '';
-            const visibleAttendance = db.attendance.filter(att => (att.records || []).some(rec => rec.studentId === currentStudentFullName));
-            if (visibleAttendance.length === 0) { container.innerHTML = '<div class="empty-state">اطلاعاتی برای حساب شما ثبت نشده است.</div>'; return; }
-            [...visibleAttendance].reverse().forEach(att => {
-                container.innerHTML += `<div class="session-row"><div class="session-info"><h4>جلسه حضور و غیاب</h4><p>${att.date}</p></div><button class="btn-action" onclick="showAttendanceDetails(${att.id})">مشاهده جزئیات</button></div>`;
+            const container = document.getElementById('attendance-list-container');
+            if (!container) return;
+            const rows = [...(db.attendance || [])].slice().reverse();
+            if (!rows.length) { container.innerHTML = '<div class="empty-state">هنوز جلسه‌ای ثبت نشده است.</div>'; return; }
+            let html = `<div class="table-container"><table><thead><tr><th>جلسه</th><th>تاریخ</th><th>وضعیت من</th></tr></thead><tbody>`;
+            rows.forEach((att, index) => {
+                const rec = (att.records || []).find(r => r.studentId === currentStudentFullName);
+                const status = rec ? (rec.status || 'ثبت نشده') : 'ثبت نشده';
+                html += `<tr><td>جلسه ${rows.length - index}</td><td>${att.date || '-'}</td><td>${status}</td></tr>`;
             });
-        }
-        function showAttendanceDetails(attId) {
-            const att = db.attendance.find(a => a.id === attId); if(!att) return;
-            document.getElementById('ad-title').innerText = 'جزئیات حضور و غیاب';
-            const ownRecord = (att.records || []).find(rec => rec.studentId === currentStudentFullName);
-            if (!ownRecord) return;
-            let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th></tr></thead><tbody><tr><td>${currentStudentFullName}</td><td>${ownRecord.status}</td></tr></tbody></table></div>`;
-
-            html += `</tbody></table></div>`;
-            document.getElementById('ad-details-content').innerHTML = html; goToPage('attendance-details');
+            container.innerHTML = html + '</tbody></table></div>';
         }
 
-        // 4. کوییزها
+        // 4. کوییزها؛ نمایش مستقیم نمره و وضعیت خود دانش‌آموز
         function renderQuizzes() {
-            const container = document.getElementById('quiz-list-container'); container.innerHTML = '';
-            const visibleQuizzes = db.quizzes.filter(q => (q.records || []).some(rec => rec.studentId === currentStudentFullName));
-            if (visibleQuizzes.length === 0) { container.innerHTML = '<div class="empty-state">نمره‌ای برای حساب شما ثبت نشده است.</div>'; return; }
-            [...visibleQuizzes].reverse().forEach(q => {
-                container.innerHTML += `<div class="session-row"><div class="session-info"><h4>${q.title} (از ${q.maxScore})</h4><p>${q.date}</p></div><button class="btn-action" onclick="showQuizDetails(${q.id})">مشاهده جزئیات</button></div>`;
+            const container = document.getElementById('quiz-list-container');
+            if (!container) return;
+            const rows = [...(db.quizzes || [])].slice().reverse();
+            if (!rows.length) { container.innerHTML = '<div class="empty-state">هنوز کوییزی ثبت نشده است.</div>'; return; }
+            let html = `<div class="table-container"><table><thead><tr><th>عنوان کوییز</th><th>تاریخ</th><th>نمره من</th><th>وضعیت من</th></tr></thead><tbody>`;
+            rows.forEach(q => {
+                const rec = (q.records || []).find(r => r.studentId === currentStudentFullName);
+                let status = rec ? (rec.status || 'ثبت نشده') : 'ثبت نشده';
+                let score = '-';
+                if (rec && status !== 'غایب' && rec.score !== null && rec.score !== undefined && rec.score !== '') score = `${rec.score} / ${q.maxScore}`;
+                html += `<tr><td>${q.title || 'بدون عنوان'}</td><td>${q.date || '-'}</td><td>${score}</td><td>${status}</td></tr>`;
             });
-        }
-        function showQuizDetails(quizId) {
-            const quiz = db.quizzes.find(q => q.id === quizId); if(!quiz) return;
-            document.getElementById('qd-title').innerText = `${quiz.title} (از ${quiz.maxScore})`;
-            const ownRecord = (quiz.records || []).find(rec => rec.studentId === currentStudentFullName);
-            if (!ownRecord) return;
-            let html = `<div class="table-container"><table><thead><tr><th>نام</th><th>وضعیت</th><th>نمره</th></tr></thead><tbody><tr><td>${currentStudentFullName}</td><td>${ownRecord.status}</td><td>${ownRecord.status === 'غایب' ? '-' : ownRecord.score + ' / ' + quiz.maxScore}</td></tr></tbody></table></div>`;
-
-            html += `</tbody></table></div>`;
-            document.getElementById('qd-details-content').innerHTML = html; goToPage('quiz-details');
+            container.innerHTML = html + '</tbody></table></div>';
         }
 
         // 5. انضباطی
