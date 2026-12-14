@@ -225,7 +225,7 @@
         <div id="page-student-info" class="page">
             <div class="page-header">
                 <h2 class="page-title">همه اطلاعات من</h2>
-                <button class="btn-back" onclick="goToPage('menu')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
+                <button class="btn-back" id="student-info-back" onclick="goToPage('menu')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
             </div>
             <div id="student-info-content" style="max-height: 75vh; overflow-y: auto; padding-left: 10px;"></div>
         </div>
@@ -233,7 +233,7 @@
         <!-- 2. تکالیف -->
         <div id="page-homework" class="page">
             <div class="page-header">
-                <h2 class="page-title">وضعیت تکالیف من</h2>
+                <h2 class="page-title" id="homework-page-title">وضعیت تکالیف من</h2>
                 <button class="btn-back" onclick="goToPage('menu')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
             </div>
             
@@ -251,7 +251,7 @@
         <!-- 3. حضور و غیاب -->
         <div id="page-attendance" class="page">
             <div class="page-header">
-                <h2 class="page-title">وضعیت حضور و غیاب من</h2>
+                <h2 class="page-title" id="attendance-page-title">وضعیت حضور و غیاب من</h2>
                 <button class="btn-back" onclick="goToPage('menu')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
             </div>
             
@@ -269,7 +269,7 @@
         <!-- 4. کوییزها -->
         <div id="page-quizzes" class="page">
             <div class="page-header">
-                <h2 class="page-title">نمرات کوییزهای من</h2>
+                <h2 class="page-title" id="quiz-page-title">نمرات کوییزهای من</h2>
                 <button class="btn-back" onclick="goToPage('menu')"><i class="fa-solid fa-arrow-right"></i> بازگشت</button>
             </div>
             
@@ -358,6 +358,9 @@
             ['students','homeworks','attendance','quizzes','discipline','rewards'].forEach(key => {
                 if (!Array.isArray(safe[key])) safe[key] = [];
             });
+            if (!safe.firstTermDisciplineScores || typeof safe.firstTermDisciplineScores !== 'object') safe.firstTermDisciplineScores = {};
+            if (!Array.isArray(safe.groups)) safe.groups = [];
+            if (!Array.isArray(safe.groupHistory)) safe.groupHistory = [];
             return safe;
         }
 
@@ -390,7 +393,7 @@
             const error = document.getElementById('student-login-error');
             error.style.display = 'none';
             const isSpecialLogin = fullName === 'جمال محمد نژاد';
-            const student = db.students.find(s => `${s.name || ''} ${s.family || ''}`.trim() === fullName);
+            const student = isSpecialLogin ? null : db.students.find(s => `${s.name || ''} ${s.family || ''}`.trim() === fullName);
             if (!dataReady || !fullName || !password || (!isSpecialLogin && (!student || !student.panelPasswordHash))) {
                 error.style.display = 'block';
                 document.getElementById('student-login-password').value = '';
@@ -405,16 +408,33 @@
                 }
                 currentStudentFullName = fullName;
                 isJamalAccount = isSpecialLogin;
-                document.getElementById('special-student-info-card').style.display = isJamalAccount ? 'flex' : 'none';
+                document.getElementById('special-student-info-card').style.display = 'none';
                 document.getElementById('special-continuous-card').style.display = isJamalAccount ? 'flex' : 'none';
                 document.getElementById('special-topten-card').style.display = isJamalAccount ? 'flex' : 'none';
                 document.getElementById('top-ten-badge').style.display = (!isJamalAccount && isStudentInTopTen(fullName)) ? 'inline-block' : 'none';
-                document.querySelector('#page-menu .menu-card:first-child .menu-text h3').textContent = isJamalAccount ? 'همه اطلاعات دانش‌آموزان' : 'همه اطلاعات من';
-                document.querySelector('#page-menu .menu-card:first-child .menu-text p').textContent = isJamalAccount ? 'مشاهده پرونده تمام دانش‌آموزان' : 'مشاهده پرونده کامل شخصی';
+                const menuCards = [...document.querySelectorAll('#page-menu .menu-grid > .menu-card')];
+                const firstTitle = document.querySelector('#page-menu .menu-card:first-child .menu-text h3');
+                const firstDesc = document.querySelector('#page-menu .menu-card:first-child .menu-text p');
+                firstTitle.textContent = isJamalAccount ? 'همه اطلاعات دانش‌آموزان' : 'همه اطلاعات من';
+                firstDesc.textContent = isJamalAccount ? 'مشاهده پرونده تمام دانش‌آموزان' : 'مشاهده پرونده کامل شخصی';
                 document.querySelector('#page-menu .menu-card:first-child').onclick = isJamalAccount ? showAllStudentsInfo : () => showStudentInfo(currentStudentFullName);
+                document.getElementById('homework-page-title').textContent = isJamalAccount ? 'وضعیت تکالیف همه دانش‌آموزان' : 'وضعیت تکالیف من';
+                document.getElementById('attendance-page-title').textContent = isJamalAccount ? 'حضور و غیاب همه دانش‌آموزان' : 'وضعیت حضور و غیاب من';
+                document.getElementById('quiz-page-title').textContent = isJamalAccount ? 'نمرات کوییزهای همه دانش‌آموزان' : 'نمرات کوییزهای من';
+                if (isJamalAccount) {
+                    const labels = [
+                        ['تکالیف کلاس','مشاهده وضعیت تکالیف همه دانش‌آموزان (فقط مشاهده)'],
+                        ['حضور و غیاب کلاس','مشاهده وضعیت حضور همه دانش‌آموزان (فقط مشاهده)'],
+                        ['کوییزهای کلاس','مشاهده نمرات تمام دانش‌آموزان (فقط مشاهده)'],
+                        ['انضباط کلاس','مشاهده تمام موارد انضباطی (فقط مشاهده)'],
+                        ['تشویقی‌های کلاس','مشاهده تمام نمرات تشویقی (فقط مشاهده)'],
+                        ['گروه‌بندی کلاس','مشاهده تمام گروه‌ها و تاریخچه (فقط مشاهده)']
+                    ];
+                    labels.forEach((item, i) => { const card = menuCards[i+1]; if(card){card.querySelector('h3').textContent=item[0]; card.querySelector('p').textContent=item[1];} });
+                }
                 document.getElementById('student-login').style.display = 'none';
                 document.getElementById('student-main-app').style.display = 'block';
-                document.getElementById('student-account-name').textContent = `وارد شده: ${fullName}`;
+                document.getElementById('student-account-name').textContent = isJamalAccount ? 'حساب مشاهده‌گر پنل معلم | دسترسی فقط‌خواندنی' : `وارد شده: ${fullName}`;
                 document.getElementById('student-login-password').value = '';
                 renderAll();
                 goToPage('menu');
@@ -476,9 +496,15 @@
         function renderStudents() {
             const tbody = document.getElementById('table-students'); tbody.innerHTML = '';
             if (!currentStudentFullName) return;
+            if (isJamalAccount) {
+                const all = [...(db.students || [])].sort((a,b)=>(a.family||'').localeCompare(b.family||'','fa'));
+                if (!all.length) { tbody.innerHTML = '<tr><td colspan="3" class="empty-state">فهرست دانش‌آموزان خالی است.</td></tr>'; return; }
+                tbody.innerHTML = all.map(st => { const name = `${st.name||''} ${st.family||''}`.trim(); return `<tr><td>${escapeGroupingHtml(st.name||'')}</td><td>${escapeGroupingHtml(st.family||'')}</td><td><button class="btn-action" onclick="showStudentInfo(${JSON.stringify(name).replace(/</g,'\\u003c')})">مشاهده پرونده</button></td></tr>`; }).join('');
+                return;
+            }
             const student = db.students.find(s => `${s.name} ${s.family}`.trim() === currentStudentFullName);
             if (!student) { tbody.innerHTML = '<tr><td colspan="3" class="empty-state">اطلاعات حساب پیدا نشد.</td></tr>'; return; }
-            tbody.innerHTML = `<tr><td>${student.name}</td><td>${student.family}</td><td><button class="btn-action" onclick="showStudentInfo('${currentStudentFullName}')">مشاهده اطلاعات من</button></td></tr>`;
+            tbody.innerHTML = `<tr><td>${escapeGroupingHtml(student.name)}</td><td>${escapeGroupingHtml(student.family)}</td><td><button class="btn-action" onclick="showStudentInfo(${JSON.stringify(currentStudentFullName)})">مشاهده اطلاعات من</button></td></tr>`;
         }
 
         // مشاهده اطلاعات کامل
@@ -565,52 +591,65 @@
             html += `</div>`;
 
             document.getElementById('student-info-content').innerHTML = html;
+            document.getElementById('student-info-back').onclick = isJamalAccount ? showAllStudentsInfo : () => goToPage('menu');
+            document.querySelector('#page-student-info .page-title').textContent = isJamalAccount ? `پرونده ${fullName}` : 'همه اطلاعات من';
             goToPage('student-info');
         }
 
         // 2. تکالیف؛ نمایش مستقیم جدول وضعیت همین دانش‌آموز
         function renderHomeworks() {
-            const container = document.getElementById('homework-list-container');
-            if (!container) return;
+            const container = document.getElementById('homework-list-container'); if (!container) return;
             const rows = [...(db.homeworks || [])].slice().reverse();
             if (!rows.length) { container.innerHTML = '<div class="empty-state">هنوز تکلیفی ثبت نشده است.</div>'; return; }
-            let html = `<div class="table-container"><table><thead><tr><th>عنوان تکلیف</th><th>تاریخ</th><th>وضعیت من</th></tr></thead><tbody>`;
+            let html = '<div class="table-container"><table><thead><tr>' + (isJamalAccount ? '<th>عنوان تکلیف</th><th>تاریخ</th><th>دانش‌آموز</th><th>وضعیت</th>' : '<th>عنوان تکلیف</th><th>تاریخ</th><th>وضعیت من</th>') + '</tr></thead><tbody>';
             rows.forEach(hw => {
-                const rec = (hw.records || []).find(r => r.studentId === currentStudentFullName);
-                const status = rec ? (rec.status || 'ثبت نشده') : 'ثبت نشده';
-                html += `<tr><td>${hw.title || 'بدون عنوان'}</td><td>${hw.date || '-'}</td><td>${status}</td></tr>`;
+                if (isJamalAccount) {
+                    const records = hw.records || [];
+                    if (!records.length) html += `<tr><td>${escapeGroupingHtml(hw.title||'بدون عنوان')}</td><td>${escapeGroupingHtml(hw.date||'-')}</td><td colspan="2">رکوردی ثبت نشده</td></tr>`;
+                    records.forEach(rec => html += `<tr><td>${escapeGroupingHtml(hw.title||'بدون عنوان')}</td><td>${escapeGroupingHtml(hw.date||'-')}</td><td>${escapeGroupingHtml(rec.studentId||'-')}</td><td>${escapeGroupingHtml(rec.status||'ثبت نشده')}</td></tr>`);
+                } else {
+                    const rec = (hw.records || []).find(r => r.studentId === currentStudentFullName);
+                    html += `<tr><td>${escapeGroupingHtml(hw.title||'بدون عنوان')}</td><td>${escapeGroupingHtml(hw.date||'-')}</td><td>${escapeGroupingHtml(rec ? (rec.status||'ثبت نشده') : 'ثبت نشده')}</td></tr>`;
+                }
             });
             container.innerHTML = html + '</tbody></table></div>';
         }
 
         // 3. حضور و غیاب؛ یک ردیف برای هر جلسه و فقط وضعیت حساب واردشده
         function renderAttendances() {
-            const container = document.getElementById('attendance-list-container');
-            if (!container) return;
+            const container = document.getElementById('attendance-list-container'); if (!container) return;
             const rows = [...(db.attendance || [])].slice().reverse();
             if (!rows.length) { container.innerHTML = '<div class="empty-state">هنوز جلسه‌ای ثبت نشده است.</div>'; return; }
-            let html = `<div class="table-container"><table><thead><tr><th>جلسه</th><th>تاریخ</th><th>وضعیت من</th></tr></thead><tbody>`;
-            rows.forEach((att, index) => {
-                const rec = (att.records || []).find(r => r.studentId === currentStudentFullName);
-                const status = rec ? (rec.status || 'ثبت نشده') : 'ثبت نشده';
-                html += `<tr><td>جلسه ${rows.length - index}</td><td>${att.date || '-'}</td><td>${status}</td></tr>`;
+            let html = '<div class="table-container"><table><thead><tr>' + (isJamalAccount ? '<th>جلسه</th><th>تاریخ</th><th>دانش‌آموز</th><th>وضعیت</th>' : '<th>جلسه</th><th>تاریخ</th><th>وضعیت من</th>') + '</tr></thead><tbody>';
+            rows.forEach((att,index) => {
+                if (isJamalAccount) {
+                    const records = att.records || [];
+                    if (!records.length) html += `<tr><td>جلسه ${rows.length-index}</td><td>${escapeGroupingHtml(att.date||'-')}</td><td colspan="2">رکوردی ثبت نشده</td></tr>`;
+                    records.forEach(rec => html += `<tr><td>جلسه ${rows.length-index}</td><td>${escapeGroupingHtml(att.date||'-')}</td><td>${escapeGroupingHtml(rec.studentId||'-')}</td><td>${escapeGroupingHtml(rec.status||'ثبت نشده')}</td></tr>`);
+                } else {
+                    const rec = (att.records || []).find(r => r.studentId === currentStudentFullName);
+                    html += `<tr><td>جلسه ${rows.length-index}</td><td>${escapeGroupingHtml(att.date||'-')}</td><td>${escapeGroupingHtml(rec ? (rec.status||'ثبت نشده') : 'ثبت نشده')}</td></tr>`;
+                }
             });
             container.innerHTML = html + '</tbody></table></div>';
         }
 
         // 4. کوییزها؛ نمایش مستقیم نمره و وضعیت خود دانش‌آموز
         function renderQuizzes() {
-            const container = document.getElementById('quiz-list-container');
-            if (!container) return;
+            const container = document.getElementById('quiz-list-container'); if (!container) return;
             const rows = [...(db.quizzes || [])].slice().reverse();
             if (!rows.length) { container.innerHTML = '<div class="empty-state">هنوز کوییزی ثبت نشده است.</div>'; return; }
-            let html = `<div class="table-container"><table><thead><tr><th>عنوان کوییز</th><th>تاریخ</th><th>نمره من</th><th>وضعیت من</th></tr></thead><tbody>`;
+            let html = '<div class="table-container"><table><thead><tr>' + (isJamalAccount ? '<th>عنوان کوییز</th><th>تاریخ</th><th>دانش‌آموز</th><th>نمره</th><th>وضعیت</th>' : '<th>عنوان کوییز</th><th>تاریخ</th><th>نمره من</th><th>وضعیت من</th>') + '</tr></thead><tbody>';
             rows.forEach(q => {
-                const rec = (q.records || []).find(r => r.studentId === currentStudentFullName);
-                let status = rec ? (rec.status || 'ثبت نشده') : 'ثبت نشده';
-                let score = '-';
-                if (rec && status !== 'غایب' && rec.score !== null && rec.score !== undefined && rec.score !== '') score = `${rec.score} / ${q.maxScore}`;
-                html += `<tr><td>${q.title || 'بدون عنوان'}</td><td>${q.date || '-'}</td><td>${score}</td><td>${status}</td></tr>`;
+                if (isJamalAccount) {
+                    const records = q.records || [];
+                    if (!records.length) html += `<tr><td>${escapeGroupingHtml(q.title||'بدون عنوان')}</td><td>${escapeGroupingHtml(q.date||'-')}</td><td colspan="3">رکوردی ثبت نشده</td></tr>`;
+                    records.forEach(rec => { const status=rec.status||'ثبت نشده'; const score=status==='غایب'?'غایب':(rec.score!==null&&rec.score!==undefined&&rec.score!==''?`${rec.score} / ${q.maxScore}`:'-'); html += `<tr><td>${escapeGroupingHtml(q.title||'بدون عنوان')}</td><td>${escapeGroupingHtml(q.date||'-')}</td><td>${escapeGroupingHtml(rec.studentId||'-')}</td><td>${escapeGroupingHtml(score)}</td><td>${escapeGroupingHtml(status)}</td></tr>`; });
+                } else {
+                    const rec = (q.records || []).find(r => r.studentId === currentStudentFullName); const status=rec?(rec.status||'ثبت نشده'):'ثبت نشده';
+                    const score=rec&&status!=='غایب'&&rec.score!==null&&rec.score!==undefined&&rec.score!==''?`${rec.score} / ${q.maxScore}`:'-';
+                    html += `<tr><td>${escapeGroupingHtml(q.title||'بدون عنوان')}</td><td>${escapeGroupingHtml(q.date||'-')}</td><td>${escapeGroupingHtml(score)}</td><td>${escapeGroupingHtml(status)}</td></tr>`;
+                }
             });
             container.innerHTML = html + '</tbody></table></div>';
         }
@@ -618,24 +657,22 @@
         // 5. انضباطی
         function renderDiscipline() {
             const tbody = document.getElementById('table-discipline'); tbody.innerHTML = '';
-            const ownDiscipline = db.discipline.filter(d => d.studentId === currentStudentFullName);
-            if (ownDiscipline.length === 0) { tbody.innerHTML = '<tr><td colspan="3" class="empty-state">موردی برای حساب شما ثبت نشده است.</td></tr>'; return; }
-            ownDiscipline.slice().reverse().forEach(d => {
-                const isDeleted = d.status === 'پاک شده (با اثر)';
-                let statusHtml = isDeleted ? '<span style="color: var(--text-muted);">پاک شده</span>' : '<span style="color: var(--danger); font-weight: bold;">کوییز صفر</span>';
-                tbody.innerHTML += `<tr><td>${d.studentId}</td><td>${d.date}</td><td>${statusHtml}</td></tr>`;
+            const records = (db.discipline || []).filter(d => isJamalAccount || d.studentId === currentStudentFullName);
+            if (!records.length) { tbody.innerHTML = `<tr><td colspan="3" class="empty-state">${isJamalAccount?'مورد انضباطی ثبت نشده است.':'موردی برای حساب شما ثبت نشده است.'}</td></tr>`; return; }
+            records.slice().reverse().forEach(d => {
+                const deleted=d.status==='پاک شده (با اثر)';
+                const statusHtml=deleted?'<span class="status-muted">پاک شده</span>':'<span class="status-fail">کوییز صفر</span>';
+                tbody.innerHTML += `<tr><td>${escapeGroupingHtml(d.studentId||'-')}</td><td>${escapeGroupingHtml(d.date||'-')}</td><td>${statusHtml}</td></tr>`;
             });
         }
-
-        // 6. تشویقی
         function renderRewards() {
             const tbody = document.getElementById('table-rewards'); tbody.innerHTML = '';
-            const ownRewards = db.rewards.filter(r => r.studentId === currentStudentFullName);
-            if (ownRewards.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="empty-state">تشویقی برای حساب شما ثبت نشده است.</td></tr>'; return; }
-            ownRewards.slice().reverse().forEach(r => {
-                const isDeleted = r.status === 'پاک شده (با اثر)';
-                let scoreHtml = isDeleted ? `<span style="color: var(--text-muted); text-decoration: line-through;">${r.score}+</span>` : `<span style="color: var(--success); font-weight: bold;">${r.score}+</span>`;
-                tbody.innerHTML += `<tr><td>${r.studentId}</td><td>${scoreHtml}</td><td>${r.date}</td><td>${r.status}</td></tr>`;
+            const records = (db.rewards || []).filter(r => isJamalAccount || r.studentId === currentStudentFullName);
+            if (!records.length) { tbody.innerHTML = `<tr><td colspan="4" class="empty-state">${isJamalAccount?'نمره تشویقی ثبت نشده است.':'تشویقی برای حساب شما ثبت نشده است.'}</td></tr>`; return; }
+            records.slice().reverse().forEach(r => {
+                const deleted=r.status==='پاک شده (با اثر)';
+                const scoreHtml=deleted?`<span class="status-muted" style="text-decoration:line-through">${escapeGroupingHtml(r.score)}+</span>`:`<span class="status-pass">${escapeGroupingHtml(r.score)}+</span>`;
+                tbody.innerHTML += `<tr><td>${escapeGroupingHtml(r.studentId||'-')}</td><td>${scoreHtml}</td><td>${escapeGroupingHtml(r.date||'-')}</td><td>${escapeGroupingHtml(r.status||'-')}</td></tr>`;
             });
         }
 
@@ -755,7 +792,10 @@
             const isSelf = member.name === currentStudentFullName;
             const isCurrentUserLeader = currentStudentFullName === leader;
             const isLeader = member.name === leader;
-            if (!isSelf && !isCurrentUserLeader) return '';
+            if (!isJamalAccount && !isSelf && !isCurrentUserLeader) return '';
+            if (isJamalAccount) {
+                return `<div class="group-member-wrap"><div class="group-member"><span>${escapeGroupingHtml(member.name)}${isLeader ? ' <span class="leader-badge">سرگروه</span>' : ''}</span><strong style="font-size:12px">میانگین: ${escapeGroupingHtml(member.avg)} از ۵</strong></div></div>`;
+            }
             if (isSelf) {
                 const detailIndex = window.studentGroupingQuizDetails.length;
                 window.studentGroupingQuizDetails.push({ studentName: member.name, quizzes: quizzesForGrouping || [] });
@@ -813,7 +853,7 @@
             groupNames.forEach(groupName => {
                 const members = record.groups[groupName] || [];
                 const ownMember = members.find(member => member.name === currentStudentFullName);
-                if (!ownMember) return;
+                if (!isJamalAccount && !ownMember) return;
                 foundOwnGroup = true;
                 const leader = (record.leaders && record.leaders[groupName]) || (members[0] && members[0].name) || '';
                 html += `<div class="group-section"><div class="group-header">گروه ${escapeGroupingHtml(groupName)}</div>`;
@@ -841,7 +881,7 @@
             let foundOwnGroup = false;
             groupNames.forEach(groupName => {
                 const members = latest.groups[groupName] || [];
-                if (!members.some(member => member.name === currentStudentFullName)) return;
+                if (!isJamalAccount && !members.some(member => member.name === currentStudentFullName)) return;
                 foundOwnGroup = true;
                 const leader = latest.leaders[groupName] || (members[0] && members[0].name) || '';
                 html += `<div class="group-section"><div class="group-header">گروه ${escapeGroupingHtml(groupName)}</div>`;
@@ -901,22 +941,11 @@
             });
             return units > 0 ? total / units : 0;
         }
-        function getQuizOnlyAverage(fullName) {
-            let total = 0, units = 0;
-            (db.quizzes || []).forEach(q => {
-                const rec = (q.records || []).find(r => r.studentId === fullName);
-                const max = studentNumeric(q.maxScore);
-                if (!rec || rec.status === 'غایب' || rec.score === '' || rec.score == null || max <= 0) return;
-                total += studentNumeric(rec.score);
-                units += max / 5;
-            });
-            return units > 0 ? total / units : 0;
-        }
         function getTopTenStudents() {
             const ranked = (db.students || []).map(s => {
                 const name = `${s.name || ''} ${s.family || ''}`.trim();
                 return { name, family: s.family || '', average: getQuizOnlyAverage(name) };
-            }).filter(s => s.name).sort((a,b) => b.average - a.average);
+            }).filter(s => s.name && (db.quizzes || []).some(q => { const r=(q.records||[]).find(x=>x.studentId===s.name); return r && r.status!=='غایب' && r.score!=='' && r.score!=null && studentNumeric(q.maxScore)>0; })).sort((a,b) => b.average - a.average);
             if (ranked.length <= 10) return ranked;
             const cutoff = ranked[9].average;
             return ranked.filter((s,i) => i < 10 || Math.abs(s.average - cutoff) < 1e-9);
@@ -956,7 +985,7 @@
         }
         function calculateContinuous(fullName) {
             const quiz = getStudentQuizStats(fullName);
-            const quiz12 = quiz.units ? quiz.average / 5 * 12 : 0;
+            const quiz12 = quiz.units ? Math.min(12, Math.max(0, quiz.average / 5 * 12)) : 0;
             const homework4 = calculateHomeworkContribution(fullName);
             const disciplineRecord = (db.firstTermDisciplineScores || {})[fullName];
             const discipline20 = typeof disciplineRecord === 'object' ? studentNumeric(disciplineRecord.score) : studentNumeric(disciplineRecord);
@@ -975,7 +1004,8 @@
         function showAllStudentsInfo() {
             if (!isJamalAccount) return;
             const target = document.getElementById('all-students-info-list');
-            target.innerHTML = (db.students || []).map(s => {
+            document.querySelector('#page-all-students-info .page-title').textContent = 'پرونده همه دانش‌آموزان';
+            target.innerHTML = [...(db.students || [])].sort((a,b)=>(a.family||'').localeCompare(b.family||'','fa')).map(s => {
                 const name = `${s.name || ''} ${s.family || ''}`.trim();
                 return `<div class="session-row"><strong>${escapeGroupingHtml(name)}</strong><button class="btn-action" onclick="showStudentInfo(${JSON.stringify(name).replace(/</g,'\\u003c')})">مشاهده اطلاعات</button></div>`;
             }).join('') || '<div class="empty-state">فهرست دانش‌آموزان خالی است.</div>';
