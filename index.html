@@ -436,7 +436,7 @@
                     ['تکالیف','مشاهده وضعیت تمرین‌ها'],
                     ['حضور و غیاب','مشاهده وضعیت حضور و غیاب'],
                     ['کوییزها','مشاهده نمرات کوییزها'],
-                    ['مسائل انضباطی','مشاهده مسائل انضباطی کلاس'],
+                    ['مسائل انضباطی','مشاهده مسائل انضباطی'],
                     ['نمرات تشویقی','مشاهده امتیازها'],
                     ['گروه‌بندی‌ها','مشاهده گروه خود و تاریخچه']
                 ];
@@ -504,6 +504,11 @@
             return Object.keys(latest.groups || {}).some(group => (latest.leaders || {})[group] === fullName);
         }
 
+        function comparePersianText(a, b) {
+            const normalize = value => String(value || '').normalize('NFC').replace(/[\u200c\u200f\u200e]/g, '').replace(/\s+/g, ' ').trim();
+            return new Intl.Collator('fa', { sensitivity: 'base', numeric: false }).compare(normalize(a), normalize(b));
+        }
+
         // تابع کمکی برای مرتب‌سازی بر اساس نام خانوادگی
         function sortByFamily(arr, idField) {
             return [...arr].sort((a, b) => {
@@ -520,7 +525,7 @@
             if (isJamalAccount) {
                 const all = [...(db.students || [])].sort((a,b)=>(a.family||'').localeCompare(b.family||'','fa'));
                 if (!all.length) { tbody.innerHTML = '<tr><td colspan="3" class="empty-state">فهرست دانش‌آموزان خالی است.</td></tr>'; return; }
-                tbody.innerHTML = all.map(st => { const name = `${st.name||''} ${st.family||''}`.trim(); return `<tr><td>${escapeGroupingHtml(st.name||'')}</td><td>${escapeGroupingHtml(st.family||'')}</td><td><button class="btn-action" onclick="showStudentInfo(${JSON.stringify(name).replace(/</g,'\\u003c')})">مشاهده پرونده</button></td></tr>`; }).join('');
+                tbody.innerHTML = all.map((st, index) => `<tr><td>${escapeGroupingHtml(st.name||'')}</td><td>${escapeGroupingHtml(st.family||'')}</td><td><button class="btn-action" type="button" onclick="showStudentInfoByIndex(${db.students.indexOf(st)})">مشاهده پرونده</button></td></tr>`).join('');
                 return;
             }
             const student = db.students.find(s => `${s.name} ${s.family}`.trim() === currentStudentFullName);
@@ -529,10 +534,24 @@
         }
 
         // مشاهده اطلاعات کامل
+        function showStudentInfoByIndex(index) {
+            if (!isJamalAccount || !currentStudentFullName) return;
+            const student = (db.students || [])[Number(index)];
+            if (!student) return;
+            const fullName = `${student.name || ''} ${student.family || ''}`.replace(/\s+/g, ' ').trim();
+            showStudentInfo(fullName);
+        }
+
         function showStudentInfo(fullName) {
             if (!currentStudentFullName || (!isJamalAccount && fullName !== currentStudentFullName)) return;
-            const student = db.students.find(s => `${s.name || ''} ${s.family || ''}`.trim() === fullName);
-            if (!student) return;
+            const normalizedName = String(fullName || '').replace(/\s+/g, ' ').trim();
+            const student = (db.students || []).find(s => `${s.name || ''} ${s.family || ''}`.replace(/\s+/g, ' ').trim() === normalizedName);
+            if (!student) {
+                const target = document.getElementById('student-info-content');
+                if (target) target.innerHTML = '<div class="empty-state">اطلاعات این دانش‌آموز در فایل داده پیدا نشد.</div>';
+                return;
+            }
+            fullName = `${student.name || ''} ${student.family || ''}`.replace(/\s+/g, ' ').trim();
 
             const homeworks = [];
             db.homeworks.forEach(hw => {
@@ -690,12 +709,29 @@
             records.slice().reverse().forEach(d => { const deleted=d.status==='پاک شده (با اثر)'; const statusHtml=deleted?'<span class="status-muted">پاک شده</span>':'<span class="status-fail">کوییز صفر</span>'; tbody.innerHTML += `<tr><td>${escapeGroupingHtml(d.studentId||'-')}</td><td>${escapeGroupingHtml(d.date||'-')}</td><td>${statusHtml}</td></tr>`; });
         }
         function renderRewards() {
-            const tbody = document.getElementById('table-rewards'); tbody.innerHTML = '';
-            document.querySelector('#page-rewards thead').innerHTML = isJamalAccount ? '<tr><th>نمره تشویقی</th><th>نمره</th><th>تاریخ</th><th>عملیات</th></tr>' : '<tr><th>دانش‌آموز</th><th>نمره</th><th>تاریخ</th><th>وضعیت</th></tr>';
+            const tbody = document.getElementById('table-rewards');
+            if (!tbody) return;
+            const thead = document.querySelector('#page-rewards thead');
+            tbody.innerHTML = '';
+            if (isJamalAccount) {
+                thead.innerHTML = '<tr><th>دانش‌آموز</th><th>نمره</th><th>تاریخ</th><th>عملیات</th></tr>';
+            } else {
+                thead.innerHTML = '<tr><th>دانش‌آموز</th><th>نمره</th><th>تاریخ</th><th>وضعیت</th></tr>';
+            }
             const records = (db.rewards || []).filter(r => isJamalAccount || r.studentId === currentStudentFullName);
-            if (!records.length) { tbody.innerHTML = '<tr><td colspan="4" class="empty-state">نمره تشویقی ثبت نشده است.</td></tr>'; return; }
-            if (isJamalAccount) { tbody.innerHTML = '<tr><th>دانش‌آموز</th><th>نمره</th><th>تاریخ</th><th>عملیات</th></tr>' + records.map(r=>`<tr><td>${escapeGroupingHtml(r.studentId||'-')}</td><td>${escapeGroupingHtml(r.score??'-')}+</td><td>${escapeGroupingHtml(r.date||'-')}</td><td><button class="btn-action" onclick="showClassRecordDetails('reward',${db.rewards.indexOf(r)})">جزئیات</button></td></tr>`).join(''); return; }
-            records.slice().reverse().forEach(r => { const deleted=r.status==='پاک شده (با اثر)'; const scoreHtml=deleted?`<span class="status-muted" style="text-decoration:line-through">${escapeGroupingHtml(r.score)}+</span>`:`<span class="status-pass">${escapeGroupingHtml(r.score)}+</span>`; tbody.innerHTML += `<tr><td>${escapeGroupingHtml(r.studentId||'-')}</td><td>${scoreHtml}</td><td>${escapeGroupingHtml(r.date||'-')}</td><td>${escapeGroupingHtml(r.status||'-')}</td></tr>`; });
+            if (!records.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-state">نمره تشویقی ثبت نشده است.</td></tr>';
+                return;
+            }
+            if (isJamalAccount) {
+                tbody.innerHTML = records.slice().reverse().map(r => `<tr><td>${escapeGroupingHtml(r.studentId || '-')}</td><td>${escapeGroupingHtml(r.score ?? '-')}+</td><td>${escapeGroupingHtml(r.date || '-')}</td><td><button class="btn-action" type="button" onclick="showClassRecordDetails('reward',${db.rewards.indexOf(r)})">جزئیات</button></td></tr>`).join('');
+                return;
+            }
+            tbody.innerHTML = records.slice().reverse().map(r => {
+                const deleted = r.status === 'پاک شده (با اثر)';
+                const scoreHtml = deleted ? `<span class="status-muted" style="text-decoration:line-through">${escapeGroupingHtml(r.score)}+</span>` : `<span class="status-pass">${escapeGroupingHtml(r.score)}+</span>`;
+                return `<tr><td>${escapeGroupingHtml(r.studentId || '-')}</td><td>${scoreHtml}</td><td>${escapeGroupingHtml(r.date || '-')}</td><td>${escapeGroupingHtml(r.status || '-')}</td></tr>`;
+            }).join('');
         }
 
         // --- منطق گروه‌بندی؛ همسان با الگوریتم پنل معلم ---
@@ -970,7 +1006,7 @@
         function getTopTenStudents() {
             const ranked = (db.students || []).map(s => {
                 const name = `${s.name || ''} ${s.family || ''}`.trim();
-                return { name, family: s.family || '', average: getQuizOnlyAverage(name) };
+                return { name, family: String(s.family || name.split(/\s+/).pop() || '').trim(), average: getQuizOnlyAverage(name) };
             }).filter(s => s.name && (db.quizzes || []).some(q => { const r=(q.records||[]).find(x=>x.studentId===s.name); return r && r.status!=='غایب' && r.score!=='' && r.score!=null && studentNumeric(q.maxScore)>0; })).sort((a,b) => b.average - a.average);
             if (ranked.length <= 10) return ranked;
             const cutoff = ranked[9].average;
@@ -982,7 +1018,7 @@
             const selected = getTopTenStudents();
             const note = '<p class="group-note">نمره های تشویقی و کوییز صفر ها لحاظ نشدند.</p>';
             if (!selected.length) { target.innerHTML = note + '<div class="empty-state">هنوز دانش‌آموزی برای رتبه‌بندی وجود ندارد.</div>'; return; }
-            const sorted = [...selected].sort((a,b) => a.family.localeCompare(b.family,'fa'));
+            const sorted = [...selected].sort((a,b) => comparePersianText(a.family, b.family) || comparePersianText(a.name, b.name));
             const cutoff = sorted.length >= 10 ? [...selected].sort((a,b)=>b.average-a.average)[9]?.average : null;
             const cutoffTies = cutoff === null ? [] : sorted.filter(s => Math.abs(s.average-cutoff)<1e-9);
             const tiedAtTenth = cutoffTies.length > 1 ? cutoffTies : [];
@@ -992,7 +1028,7 @@
                 const names = tiedAtTenth.map(s=>`<span>${escapeGroupingHtml(s.name)}</span>`).join('');
                 displayRows.push({ family:tiedAtTenth[0].family, html:`<tr><td class="top-ten-names">${names}</td><td>${cutoff.toFixed(2)}</td></tr>` });
             }
-            displayRows.sort((a,b)=>a.family.localeCompare(b.family,'fa'));
+            displayRows.sort((a,b)=>comparePersianText(a.family, b.family));
             let html = '<div class="table-container"><table class="top-ten-table"><thead><tr><th>نام و نام خانوادگی</th><th>میانگین از ۵</th></tr></thead><tbody>';
             displayRows.forEach(row => html += row.html);
             target.innerHTML = note + html + '</tbody></table></div>';
@@ -1029,15 +1065,19 @@
             target.innerHTML = html + '</tbody></table></div>';
         }
         function showAllStudentsInfo() {
-            if (!isJamalAccount) return;
+            if (!isJamalAccount || !currentStudentFullName) return;
             const target = document.getElementById('all-students-info-list');
+            if (!target) return;
             document.querySelector('#page-all-students-info .page-title').textContent = 'پرونده همه دانش‌آموزان';
-            target.innerHTML = [...(db.students || [])].sort((a,b)=>(a.family||'').localeCompare(b.family||'','fa')).map(s => {
-                const name = `${s.name || ''} ${s.family || ''}`.trim();
-                return `<div class="session-row"><strong>${escapeGroupingHtml(name)}</strong><button class="btn-action" onclick="showStudentInfo(${JSON.stringify(name).replace(/</g,'\\u003c')})">مشاهده اطلاعات</button></div>`;
+            const students = [...(db.students || [])].sort((a,b) => comparePersianText(a.family || '', b.family || '') || comparePersianText(a.name || '', b.name || ''));
+            target.innerHTML = students.map(s => {
+                const index = db.students.indexOf(s);
+                const name = `${s.name || ''} ${s.family || ''}`.replace(/\s+/g, ' ').trim();
+                return `<div class="session-row"><strong>${escapeGroupingHtml(name)}</strong><button class="btn-action" type="button" onclick="showStudentInfoByIndex(${index})">مشاهده اطلاعات</button></div>`;
             }).join('') || '<div class="empty-state">فهرست دانش‌آموزان خالی است.</div>';
             goToPage('all-students-info');
         }
+
 
         function renderAll() {
             if (!currentStudentFullName) return;
