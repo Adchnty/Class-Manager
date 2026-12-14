@@ -134,6 +134,13 @@
         .student-account-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:18px; padding:10px 12px; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
         .student-account-bar span { font-size:13px; color:var(--text-muted); }
         .student-account-bar button { border:1px solid var(--border); color:var(--text); background:var(--bg); border-radius:8px; padding:7px 10px; cursor:pointer; }
+        .top-ten-badge { display:none; float:right; margin:0 0 14px 10px; padding:8px 13px; border-radius:10px; background:linear-gradient(135deg,#fef3c7,#facc15); color:#713f12; font-weight:900; border:1px solid #eab308; box-shadow:0 3px 12px rgba(234,179,8,.2); }
+        .special-menu { display:none; }
+        .special-result { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:15px; margin:12px 0; }
+        .special-result h3 { margin-bottom:10px; color:var(--primary); }
+        .top-ten-table td { vertical-align:middle; }
+        .top-ten-names { line-height:2; }
+        .top-ten-names span { display:inline-block; margin:2px 8px; white-space:nowrap; }
 
     </style>
 </head>
@@ -157,6 +164,7 @@
         <!-- صفحه اصلی -->
         <div id="page-menu" class="page active">
             <div class="student-account-bar"><span id="student-account-name">حساب دانش‌آموز</span><button onclick="logoutStudent()"><i class="fa-solid fa-right-from-bracket"></i> خروج از حساب</button></div>
+            <div id="top-ten-badge" class="top-ten-badge">جزو ۱۰ نفر برتر💥</div>
             <div class="main-menu-header">
                 <h1><i class="fa-solid fa-eye"></i> مشاهده وضعیت کلاس</h1>
             </div>
@@ -189,6 +197,15 @@
                 <div class="menu-card" onclick="goToPage('grouping')">
                     <div class="menu-icon" style="color: #38bdf8; background-color: rgba(56, 189, 248, 0.15);"><i class="fa-solid fa-people-group"></i></div>
                     <div class="menu-text"><h3>گروه‌بندی‌ها</h3><p>مشاهده گروه خود و تاریخچه</p></div>
+                </div>
+                <div id="special-student-info-card" class="menu-card special-menu" onclick="showAllStudentsInfo()">
+                    <div class="menu-icon"><i class="fa-solid fa-users"></i></div><div class="menu-text"><h3>همه اطلاعات دانش‌آموزان</h3><p>مشاهده پرونده تمام دانش‌آموزان</p></div>
+                </div>
+                <div id="special-continuous-card" class="menu-card special-menu" onclick="goToPage('continuous')">
+                    <div class="menu-icon" style="color:#22c55e;background:rgba(34,197,94,.14)"><i class="fa-solid fa-chart-line"></i></div><div class="menu-text"><h3>مستمر نوبت اول</h3><p>محاسبه نمره مستمر از ۲۰</p></div>
+                </div>
+                <div id="special-topten-card" class="menu-card special-menu" onclick="goToPage('top-ten')">
+                    <div class="menu-icon" style="color:#eab308;background:rgba(234,179,8,.14)"><i class="fa-solid fa-trophy"></i></div><div class="menu-text"><h3>۱۰ نفر برتر</h3><p>برترین میانگین‌های کوییز کلاس</p></div>
                 </div>
             </div>
         </div>
@@ -307,6 +324,19 @@
             <div id="ghd-content"></div>
         </div>
 
+        <div id="page-all-students-info" class="page">
+            <div class="page-header"><h2 class="page-title">اطلاعات تمام دانش‌آموزان</h2><button class="btn-back" onclick="goToPage('menu')">بازگشت</button></div>
+            <div id="all-students-info-list"></div>
+        </div>
+        <div id="page-continuous" class="page">
+            <div class="page-header"><h2 class="page-title">مستمر نوبت اول</h2><button class="btn-back" onclick="goToPage('menu')">بازگشت</button></div>
+            <div id="continuous-content"></div>
+        </div>
+        <div id="page-top-ten" class="page">
+            <div class="page-header"><h2 class="page-title">۱۰ نفر برتر</h2><button class="btn-back" onclick="goToPage('menu')">بازگشت</button></div>
+            <div id="top-ten-content"></div>
+        </div>
+
         <!-- فوتر -->
         <div class="footer">
             <span>ساخته شده توسط:</span>
@@ -320,6 +350,7 @@
         // دریافت اطلاعات از data.json و آماده‌سازی ورود دانش‌آموز
         let db = { students: [], homeworks: [], attendance: [], quizzes: [], discipline: [], rewards: [] };
         let currentStudentFullName = null;
+        let isJamalAccount = false;
         let dataReady = false;
 
         function ensureStudentDbShape(data) {
@@ -346,6 +377,10 @@
                 option.textContent = fullName;
                 select.appendChild(option);
             });
+            const specialOption = document.createElement('option');
+            specialOption.value = 'جمال محمد نژاد';
+            specialOption.textContent = 'جمال محمد نژاد';
+            if (![...select.options].some(o => o.value === specialOption.value)) select.appendChild(specialOption);
             document.getElementById('student-login-status').textContent = db.students.length ? 'برای ورود، نام و رمز شخصی خود را وارد کنید.' : 'فهرست دانش‌آموزان در data.json خالی است.';
         }
 
@@ -354,20 +389,29 @@
             const password = document.getElementById('student-login-password').value;
             const error = document.getElementById('student-login-error');
             error.style.display = 'none';
+            const isSpecialLogin = fullName === 'جمال محمد نژاد';
             const student = db.students.find(s => `${s.name || ''} ${s.family || ''}`.trim() === fullName);
-            if (!dataReady || !student || !password || !student.panelPasswordHash) {
+            if (!dataReady || !fullName || !password || (!isSpecialLogin && (!student || !student.panelPasswordHash))) {
                 error.style.display = 'block';
                 document.getElementById('student-login-password').value = '';
                 return;
             }
             try {
-                const enteredHash = await sha256StudentPassword(password);
-                if (enteredHash !== student.panelPasswordHash) {
+                const enteredHash = isSpecialLogin ? null : await sha256StudentPassword(password);
+                if ((isSpecialLogin && password !== 'math1984') || (!isSpecialLogin && enteredHash !== student.panelPasswordHash)) {
                     error.style.display = 'block';
                     document.getElementById('student-login-password').value = '';
                     return;
                 }
                 currentStudentFullName = fullName;
+                isJamalAccount = isSpecialLogin;
+                document.getElementById('special-student-info-card').style.display = isJamalAccount ? 'flex' : 'none';
+                document.getElementById('special-continuous-card').style.display = isJamalAccount ? 'flex' : 'none';
+                document.getElementById('special-topten-card').style.display = isJamalAccount ? 'flex' : 'none';
+                document.getElementById('top-ten-badge').style.display = (!isJamalAccount && isStudentInTopTen(fullName)) ? 'inline-block' : 'none';
+                document.querySelector('#page-menu .menu-card:first-child .menu-text h3').textContent = isJamalAccount ? 'همه اطلاعات دانش‌آموزان' : 'همه اطلاعات من';
+                document.querySelector('#page-menu .menu-card:first-child .menu-text p').textContent = isJamalAccount ? 'مشاهده پرونده تمام دانش‌آموزان' : 'مشاهده پرونده کامل شخصی';
+                document.querySelector('#page-menu .menu-card:first-child').onclick = isJamalAccount ? showAllStudentsInfo : () => showStudentInfo(currentStudentFullName);
                 document.getElementById('student-login').style.display = 'none';
                 document.getElementById('student-main-app').style.display = 'block';
                 document.getElementById('student-account-name').textContent = `وارد شده: ${fullName}`;
@@ -382,6 +426,7 @@
 
         function logoutStudent() {
             currentStudentFullName = null;
+            isJamalAccount = false;
             document.getElementById('student-main-app').style.display = 'none';
             document.getElementById('student-login').style.display = 'block';
             document.getElementById('student-login-name').value = '';
@@ -412,6 +457,7 @@
             });
 
         function goToPage(pageId) {
+            if (['continuous','top-ten','all-students-info'].includes(pageId) && !isJamalAccount) return;
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             document.getElementById('page-' + pageId).classList.add('active');
             window.scrollTo(0, 0);
@@ -437,7 +483,7 @@
 
         // مشاهده اطلاعات کامل
         function showStudentInfo(fullName) {
-            if (!currentStudentFullName || fullName !== currentStudentFullName) return;
+            if (!currentStudentFullName || (!isJamalAccount && fullName !== currentStudentFullName)) return;
             const student = db.students.find(s => `${s.name} ${s.family}` === fullName);
             if (!student) return;
 
@@ -826,10 +872,121 @@
             goToPage('grouping-history-details');
         }
 
+        // محاسبه میانگین کوییزها از ۵؛ کوییز ۱۰ نمره‌ای دو واحد و غیبت صفر واحد است.
+        function studentNumeric(value) {
+            const normalized = String(value ?? '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.');
+            const n = Number(normalized); return Number.isFinite(n) ? n : 0;
+        }
+        function getStudentQuizStats(fullName) {
+            let total = 0, units = 0;
+            (db.quizzes || []).forEach(q => {
+                const rec = (q.records || []).find(r => r.studentId === fullName);
+                const max = studentNumeric(q.maxScore);
+                if (!rec || rec.status === 'غایب' || rec.score === '' || rec.score == null || max <= 0) return;
+                total += studentNumeric(rec.score);
+                units += max / 5;
+            });
+            const validRewards = (db.rewards || []).filter(r => r.studentId === fullName && r.status !== 'پاک شده (با اثر)');
+            validRewards.forEach(r => total += studentNumeric(r.score));
+            return { total, units, average: units > 0 ? total / units : 0 };
+        }
+        function getQuizOnlyAverage(fullName) {
+            let total = 0, units = 0;
+            (db.quizzes || []).forEach(q => {
+                const rec = (q.records || []).find(r => r.studentId === fullName);
+                const max = studentNumeric(q.maxScore);
+                if (!rec || rec.status === 'غایب' || rec.score === '' || rec.score == null || max <= 0) return;
+                total += studentNumeric(rec.score);
+                units += max / 5;
+            });
+            return units > 0 ? total / units : 0;
+        }
+        function getQuizOnlyAverage(fullName) {
+            let total = 0, units = 0;
+            (db.quizzes || []).forEach(q => {
+                const rec = (q.records || []).find(r => r.studentId === fullName);
+                const max = studentNumeric(q.maxScore);
+                if (!rec || rec.status === 'غایب' || rec.score === '' || rec.score == null || max <= 0) return;
+                total += studentNumeric(rec.score);
+                units += max / 5;
+            });
+            return units > 0 ? total / units : 0;
+        }
+        function getTopTenStudents() {
+            const ranked = (db.students || []).map(s => {
+                const name = `${s.name || ''} ${s.family || ''}`.trim();
+                return { name, family: s.family || '', average: getQuizOnlyAverage(name) };
+            }).filter(s => s.name).sort((a,b) => b.average - a.average);
+            if (ranked.length <= 10) return ranked;
+            const cutoff = ranked[9].average;
+            return ranked.filter((s,i) => i < 10 || Math.abs(s.average - cutoff) < 1e-9);
+        }
+        function isStudentInTopTen(fullName) { return getTopTenStudents().some(s => s.name === fullName); }
+        function renderTopTen() {
+            const target = document.getElementById('top-ten-content'); if (!target) return;
+            const selected = getTopTenStudents();
+            if (!selected.length) { target.innerHTML = '<div class="empty-state">هنوز دانش‌آموزی برای رتبه‌بندی وجود ندارد.</div>'; return; }
+            const sorted = [...selected].sort((a,b) => a.family.localeCompare(b.family,'fa'));
+            const cutoff = sorted.length >= 10 ? [...selected].sort((a,b)=>b.average-a.average)[9]?.average : null;
+            const cutoffTies = cutoff === null ? [] : sorted.filter(s => Math.abs(s.average-cutoff)<1e-9);
+            const tiedAtTenth = cutoffTies.length > 1 ? cutoffTies : [];
+            const regular = sorted.filter(s => !tiedAtTenth.includes(s));
+            const displayRows = regular.map(s => ({ family:s.family, html:`<tr><td>${escapeGroupingHtml(s.name)}</td><td>${s.average.toFixed(2)}</td></tr>` }));
+            if (tiedAtTenth.length) {
+                const names = tiedAtTenth.map(s=>`<span>${escapeGroupingHtml(s.name)}</span>`).join('');
+                displayRows.push({ family:tiedAtTenth[0].family, html:`<tr><td class="top-ten-names">${names}</td><td>${cutoff.toFixed(2)}</td></tr>` });
+            }
+            displayRows.sort((a,b)=>a.family.localeCompare(b.family,'fa'));
+            let html = '<div class="table-container"><table class="top-ten-table"><thead><tr><th>نام و نام خانوادگی</th><th>میانگین از ۵</th></tr></thead><tbody>';
+            displayRows.forEach(row => html += row.html);
+            target.innerHTML = html + '</tbody></table></div>';
+        }
+        function calculateHomeworkContribution(fullName) {
+            const tasks = db.homeworks || [];
+            let eligible = 0, earned = 0;
+            tasks.forEach(hw => {
+                const rec = (hw.records || []).find(r => r.studentId === fullName);
+                const status = rec ? rec.status : 'نوشته نشده';
+                if (status === 'غایب') return;
+                eligible++;
+                if (status === 'کامل') earned += 1;
+                else if (status === 'ناقص') earned += 0.5;
+            });
+            return eligible ? earned / eligible * 4 : 0;
+        }
+        function calculateContinuous(fullName) {
+            const quiz = getStudentQuizStats(fullName);
+            const quiz12 = quiz.units ? quiz.average / 5 * 12 : 0;
+            const homework4 = calculateHomeworkContribution(fullName);
+            const disciplineRecord = (db.firstTermDisciplineScores || {})[fullName];
+            const discipline20 = typeof disciplineRecord === 'object' ? studentNumeric(disciplineRecord.score) : studentNumeric(disciplineRecord);
+            const discipline4 = discipline20 / 20 * 4;
+            return { quiz12, homework4, discipline4, total: quiz12 + homework4 + discipline4 };
+        }
+        function renderContinuous() {
+            const target = document.getElementById('continuous-content'); if (!target) return;
+            let html = '<div class="table-container"><table><thead><tr><th>دانش‌آموز</th><th>کوییزها از ۱۲</th><th>تکالیف از ۴</th><th>انضباط از ۴</th><th>مستمر از ۲۰</th></tr></thead><tbody>';
+            (db.students || []).forEach(s => {
+                const name = `${s.name || ''} ${s.family || ''}`.trim(); const c = calculateContinuous(name);
+                html += `<tr><td>${escapeGroupingHtml(name)}</td><td>${c.quiz12.toFixed(2)}</td><td>${c.homework4.toFixed(2)}</td><td>${c.discipline4.toFixed(2)}</td><td><strong>${c.total.toFixed(2)}</strong></td></tr>`;
+            });
+            target.innerHTML = html + '</tbody></table></div>';
+        }
+        function showAllStudentsInfo() {
+            if (!isJamalAccount) return;
+            const target = document.getElementById('all-students-info-list');
+            target.innerHTML = (db.students || []).map(s => {
+                const name = `${s.name || ''} ${s.family || ''}`.trim();
+                return `<div class="session-row"><strong>${escapeGroupingHtml(name)}</strong><button class="btn-action" onclick="showStudentInfo(${JSON.stringify(name).replace(/</g,'\\u003c')})">مشاهده اطلاعات</button></div>`;
+            }).join('') || '<div class="empty-state">فهرست دانش‌آموزان خالی است.</div>';
+            goToPage('all-students-info');
+        }
+
         function renderAll() {
             if (!currentStudentFullName) return;
             renderStudents(); renderHomeworks(); renderAttendances(); renderQuizzes();
             renderDiscipline(); renderRewards(); renderGrouping();
+            if (isJamalAccount) { renderContinuous(); renderTopTen(); }
         }
     </script>
 </body>
