@@ -583,7 +583,14 @@
                 if (r.studentId === fullName) rewards.push({ date: r.date, score: r.score, status: r.status });
             });
 
-            let html = `<div class="student-profile"><h2>${fullName}</h2></div>`;
+            let html = `<div class="student-profile"><h2>${escapeGroupingHtml(fullName)}</h2></div>`;
+            if (isJamalAccount) {
+                const continuousScore = calculateContinuous(fullName);
+                if (isStudentInTopTen(fullName)) {
+                    html = `<div style="margin-bottom:12px;"><span class="top-ten-badge" style="display:inline-block;float:none;">جزو ۱۰ نفر برتر</span></div>` + html;
+                }
+                html += `<div class="profile-section"><h3><i class="fa-solid fa-graduation-cap"></i> نمره مستمر نوبت اول</h3><div class="table-container"><table><thead><tr><th>نمره مستمر</th><th>از</th></tr></thead><tbody><tr><td><strong>${continuousScore.total.toFixed(2)}</strong></td><td>۲۰</td></tr></tbody></table></div></div>`;
+            }
 
             html += `<div class="profile-section"><h3><i class="fa-solid fa-book"></i> تکالیف</h3>`;
             if (homeworks.length === 0) html += `<p style="color: var(--text-muted); font-size: 13px;">هیچ تکلیفی ثبت نشده.</p>`;
